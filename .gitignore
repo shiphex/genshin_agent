@@ -38,3 +38,26 @@ __pycache__/
 !/rag/eval/smoke/README.md
 !/rag/eval/smoke/questions.jsonl
 /rag/data/
+
+# User-authorized BM25 thinking/expansion/review reports only; attachments stay local.
+!/rag/data/
+/rag/data/*
+!/rag/data/outputs/
+/rag/data/outputs/*
+!/rag/data/outputs/bm25/
+/rag/data/outputs/bm25/*
+!/rag/data/outputs/bm25/r020/
+/rag/data/outputs/bm25/r020/*
+!/rag/data/outputs/bm25/r020/report.md
+!/rag/data/outputs/bm25/r021/
+/rag/data/outputs/bm25/r021/*
+!/rag/data/outputs/bm25/r021/report.md
+!/rag/data/outputs/bm25/r023/
+/rag/data/outputs/bm25/r023/*
+!/rag/data/outputs/bm25/r023/report.md
+!/rag/data/outputs/bm25/r024/
+/rag/data/outputs/bm25/r024/*
+!/rag/data/outputs/bm25/r024/report.md
+!/rag/data/outputs/bm25/r026/
+/rag/data/outputs/bm25/r026/*
+!/rag/data/outputs/bm25/r026/report.md

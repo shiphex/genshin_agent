@@ -25,7 +25,8 @@ PROJECT = Path(__file__).resolve().parents[2]
 DEFAULT_CORPUS = PROJECT / 'rag/data/outputs/corpus/r002/corpus.jsonl'
 DEFAULT_QUESTIONS = PROJECT / 'rag/data/outputs/prepared/r004/questions.json'
 SOURCE_NAMES = ['bm25.py', 'bm25_lexicon.py', 'bm25_probe.py', 'bm25_model.py', 'artifact_catalog.py',
-                'evaluate_retrieval.py', 'evaluate_rag_mvp.py', 'corpus_schema.py', 'local_model_config.py', 'serve_local_model.py']
+                'evaluate_retrieval.py', 'evaluate_rag_mvp.py', 'corpus_schema.py', 'local_model_config.py', 'serve_local_model.py',
+                'thinking_probe.py', 'gpu_telemetry.py', 'thinking_recovery.py']
 
 
 def read(path):
@@ -352,17 +353,29 @@ def update_check(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['lexicon', 'review', 'model-terms', 'evaluate', 'answers', 'report', 'update', 'update-check'])
+    parser.add_argument('action', choices=['lexicon', 'review', 'model-terms', 'evaluate', 'answers', 'report', 'update', 'update-check', 'compare-thinking'])
     parser.add_argument('--corpus', type=Path, default=DEFAULT_CORPUS)
     parser.add_argument('--questions', type=Path, default=DEFAULT_QUESTIONS)
-    for name in ['previous-run', 'lexicon-run', 'review', 'retrieval-run', 'config', 'output-dir']:
+    for name in ['previous-run', 'lexicon-run', 'review', 'retrieval-run', 'answer-run', 'resume-run', 'config', 'output-dir']:
         parser.add_argument('--'+name, type=Path)
     parser.add_argument('--timing-rounds', type=int, default=5)
     parser.add_argument('--window-limit', type=int, default=200)
     parser.add_argument('--start-service', action='store_true')
+    parser.add_argument('--repeats', type=int, default=3)
+    parser.add_argument('--gpu-sample-ms', type=int, default=200)
+    parser.add_argument('--preflight-only', action='store_true')
+    parser.add_argument('--modes', nargs='+', choices=['off', 'on'], default=['off', 'on'])
+    parser.add_argument('--final-token-limit', type=int, default=1536)
+    parser.add_argument('--request-timeout', type=int)
     args = parser.parse_args(argv)
     try:
-        if args.action == 'lexicon':
+        if args.action == 'compare-thinking':
+            try:
+                from .thinking_probe import compare
+            except ImportError:
+                from thinking_probe import compare
+            compare(args)
+        elif args.action == 'lexicon':
             build(args)
         elif args.action == 'review':
             if not args.lexicon_run or not args.review:
