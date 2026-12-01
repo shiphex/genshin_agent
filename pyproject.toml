@@ -6,6 +6,9 @@ dependencies = []
 
 [dependency-groups]
 benchmark = ["psutil>=5.9,<8"]
+bm25 = [
+    "jieba==0.42.1",
+]
 hf = ["datasets==5.1.0"]
 
 [tool.uv]

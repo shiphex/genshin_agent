@@ -7,7 +7,7 @@ import re
 import subprocess
 
 PROJECT = Path(__file__).resolve().parents[2]
-PURPOSES = {'corpus', 'prepared', 'retrieval', 'model', 'review', 'hf'}
+PURPOSES = {'corpus', 'prepared', 'retrieval', 'model', 'review', 'hf', 'bm25'}
 TERMINAL = {'completed', 'completed_with_errors', 'failed', 'interrupted'}
 
 

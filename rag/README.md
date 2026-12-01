@@ -6,7 +6,7 @@ description: "提供当前 RAG 基线、语料检索、题库准备和 Hugging F
 
 ## 摘要
 
-本模块为主角／派蒙剧情讨论 agent 提供可追溯证据。当前采用冻结 Wiki 剧情语料、词面检索和本地模型对照；Python 实现只用标准库，通过根项目uv运行，环境见[开发说明](../docs/development.md#python环境)。当前基线身份、路径和哈希由 [catalog](catalog.json)维护，问题与最近验证见[模块上下文](context.md)。
+本模块为主角／派蒙剧情讨论 agent 提供可追溯证据。默认冻结语料、词面检索和本地模型对照只需Python标准库；独立[BM25探针](docs/bm25.md)使用可选Jieba依赖。通过根项目uv运行，环境见[开发说明](../docs/development.md#python环境)。基线身份和哈希由[catalog](catalog.json)维护，最近验证见[模块上下文](context.md)。
 
 ## 目录
 
@@ -30,6 +30,7 @@ description: "提供当前 RAG 基线、语料检索、题库准备和 Hugging F
 | [smoke](eval/smoke/README.md) | 三题 Q4 模型完整链路验证 |
 | [数据管理](docs/data.md) | 基线、独立输出、保留与更新规则 |
 | [结构化语料V2](docs/structured_corpus.md) | 逐句内容、精简模型证据、候选出处迁移与HF加载 |
+| [BM25探针](docs/bm25.md) | 自动词表、别名、版本更新及检索／回答对照 |
 | [开发文档](docs/README.md) | 当前规则与爬虫恢复交接 |
 
 `data/` 仅保留 corpus、review20、smoke 三组原件；说明留在上述文档中。旧实验、题库原型、审阅包和兼容映射已按用户决定淘汰，不再是恢复入口。
