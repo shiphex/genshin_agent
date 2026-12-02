@@ -300,3 +300,185 @@ def answers(args):
                     'normal_completion': sum(r['answer']['status'] == 'ok' for r in results),
                     'arms': arms, 'panel': panel, 'model_identity': identity,
                     'semantic_review': 'not_evaluated', 'user_acceptance': 'not_reviewed'})
+
+
+def closeout_rows(document, corpus, retrieval, panel, oracle_ids, support):
+    """Select an explicit small panel; Oracle uses whole, source-matched chunks."""
+    if (not panel or len(panel) != 5 or len(set(panel)) != 5 or not oracle_ids
+            or len(oracle_ids) != 3 or len(set(oracle_ids)) != 3 or not set(oracle_ids) <= set(panel)):
+        raise ValueError('closeout requires five unique questions and three Oracle questions within them')
+    questions = {q['id']: q for q in document['questions']}
+    selected = {(r['arm'], r['question_id']): r for r in retrieval}
+    if not set(panel) <= questions.keys() or not support.get('reviewer'):
+        raise ValueError('unknown question or missing Oracle reviewer')
+    rows = []
+    for number, qid in enumerate(panel):
+        q = questions[qid]
+        for arm in (['A', 'B'] if number % 2 == 0 else ['B', 'A']):
+            row = deepcopy(selected[arm, qid])
+            if row['question'] != q['question'] or len(row['retrieved']) != 5:
+                raise ValueError('retrieval question or Top5 differs')
+            row.update(criteria=q['criteria'], reference_answer=q['answer'], round=1, mode='on')
+            rows.append(row)
+    for qid in oracle_ids:
+        q = questions[qid]
+        locations = {(s['file'], s['pointer']) for s in q['sources']}
+        hits = [c for c in corpus if any((c['source']['file'], u['pointer']) in locations
+                                       for u in probe.schema.iter_units(c))]
+        review = support.get('questions', {}).get(qid, {})
+        ids = [h['id'] for h in hits]
+        if not 1 <= len(hits) <= 5 or review.get('evidence_ids') != ids:
+            raise ValueError('Oracle evidence selection differs from its explicit review')
+        criteria = review.get('criteria', [])
+        if [c.get('criterion') for c in criteria] != list(range(1, len(q['criteria'])+1)):
+            raise ValueError('Oracle needs an explicit support review for every criterion')
+        for item in criteria:
+            if (not item.get('reason') or not item.get('evidence_ids')
+                    or not set(item['evidence_ids']) <= set(ids)):
+                raise ValueError('Oracle criterion has missing or unknown evidence support')
+            for quote in item.get('quotes', []):
+                hit = next((h for h in hits if h['id'] == quote.get('evidence_id')), None)
+                if not hit or not quote.get('text') or quote['text'] not in hit['text']:
+                    raise ValueError('Oracle support quote is not in delivered evidence')
+        rows.append({'arm': 'Oracle', 'question_id': qid, 'question': q['question'],
+                     'retrieved': hits, 'source_location': None, 'criteria': q['criteria'],
+                     'reference_answer': q['answer'], 'round': 1, 'mode': 'on'})
+    return rows
+
+
+def reusable_closeout(row, historical, payload, old_payload, identity_matches):
+    if not identity_matches or historical is None or old_payload != payload:
+        return False
+    keys = ('question', 'criteria', 'reference_answer', 'mode', 'round')
+    return (row['arm'] == 'A' and historical.get('arm') == 'A'
+            and historical.get('question_id') == row['question_id']
+            and all(row[k] == historical.get(k) for k in keys)
+            and historical.get('answer', {}).get('status') == 'ok'
+            and [probe.schema.to_model_evidence(h) for h in row['retrieved']]
+                == [probe.schema.to_model_evidence(h) for h in historical['retrieved']])
+
+
+def closeout(args):
+    """One bounded A/B + shared Oracle run, using the existing transport and ledger."""
+    try:
+        from . import thinking_probe as thinking, review_thinking_probe as review, gpu_telemetry as gpu
+    except ImportError:
+        import thinking_probe as thinking, review_thinking_probe as review, gpu_telemetry as gpu
+    if not args.retrieval_run or not args.answer_run or not args.oracle_review or not args.start_service:
+        raise ValueError('closeout requires retrieval-run, answer-run, oracle-review and start-service')
+    prior, retrieval_manifest = probe.load_run(args.retrieval_run)
+    old, historical_manifest = probe.load_run(args.answer_run)
+    hp = historical_manifest['parameters']
+    if (retrieval_manifest['parameters']['action'] != 'evaluate' or hp['action'] != 'compare-thinking'
+            or hp['final_token_limit'] != 4096 or hp['thinking_token_limit'] != 1024
+            or hp['selected_modes'] != ['on'] or hp['repeats'] != 1
+            or hp['transport_timeout_seconds'] != 300):
+        raise ValueError('expected frozen retrieval and single-round thinking1024/body4096 answers')
+    parameters = probe.read(prior/'summary.json')['parameters']
+    if any(parameters[k] != v for k, v in [('k1', 1.2), ('b', .75), ('top_k', 5)]):
+        raise ValueError('closeout cannot change BM25 parameters')
+    corpus_path, question_path = Path(parameters['corpus']), Path(parameters['questions'])
+    for path, field in [(corpus_path, 'corpus_sha256'), (question_path, 'questions_sha256')]:
+        if probe.file_sha(path) != parameters[field]:
+            raise ValueError('closeout retrieval input changed')
+    rows = closeout_rows(probe.read(question_path), probe.load_corpus(corpus_path),
+                        mvp.load_jsonl(prior/'results.jsonl'), args.question_ids,
+                        args.oracle_question_ids, probe.read(args.oracle_review))
+    raw = probe.PROJECT/probe.read(probe.PROJECT/'rag/catalog.json')['raw_input']['path']
+    source_validation = review.verify_sources(rows, raw)
+    historical = {(r['arm'], r['question_id']): r for r in mvp.load_jsonl(old/'results.jsonl')}
+    events = [e for e in mvp.load_jsonl(old/'api.jsonl') if e.get('event') == 'request']
+    requests = {e['sample']: e['payload'] for e in events}
+    template = next(e['payload'] for e in events if ':on:A:' in e['sample'])
+    if (template.get('temperature') != 0 or template.get('seed') != 42
+            or template != thinking.mode_payload(template, 'on', 4096)):
+        raise ValueError('historical generation settings differ from closeout conditions')
+    settings = load_settings(args.config)
+    config = api_config(settings)
+    config['timeout'] = 300
+    if not config.get('model') or not config.get('base_url'):
+        raise ValueError('closeout needs a complete API/server config, not an override file alone')
+    if config['model'] != template['model']:
+        raise ValueError('closeout must keep the historical 9B model alias')
+    identity_matches, identity_reason = True, None
+    try:
+        thinking.validate_identity(settings, probe.read(old/'round-1-on/service-ready.json'))
+        old_config = hp['historical_parameters']['effective_config']
+        if any(config.get(k) != old_config.get(k) for k in ('base_url', 'model', 'api_key_env')):
+            raise ValueError('endpoint/model/auth environment changed')
+    except ValueError as error:
+        identity_matches, identity_reason = False, str(error)
+    work = []
+    for row in rows:
+        key = (row['arm'], row['question_id'])
+        payload = {**deepcopy(template), 'messages': mvp.make_messages(row['question'], row['retrieved'])}
+        old_row = historical.get(key)
+        sample = f'1:on:{row["arm"]}:{row["question_id"]}'
+        reuse = reusable_closeout(row, old_row, payload, requests.get(sample), identity_matches)
+        provenance = {'kind': 'reused' if reuse else 'new',
+                      'source_run': str(old) if reuse else None,
+                      'source_sample': sample if reuse else None,
+                      'source_results_sha256': probe.file_sha(old/'results.jsonl') if reuse else None}
+        work.append((row, payload, old_row if reuse else None, provenance))
+    planned_new = sum(previous is None for _, _, previous, _ in work)
+    if len(work) != 13 or planned_new > 13:
+        raise ValueError('closeout call budget exceeded')
+    inputs = [prior/'run_manifest.json', prior/'summary.json', prior/'results.jsonl',
+              old/'run_manifest.json', old/'api.jsonl', old/'results.jsonl',
+              old/'round-1-on/service-ready.json', corpus_path, question_path, args.oracle_review,
+              Path(__file__).with_name('review_thinking_probe.py'),
+              Path(__file__).with_name('full_corpus.py')]
+    run_parameters = {'panel': args.question_ids, 'oracle_panel': args.oracle_question_ids,
+                      'retrieval_run': str(prior), 'answer_run': str(old), 'repeats': 1,
+                      'final_token_limit': 4096, 'thinking_token_limit': 1024,
+                      'transport_timeout_seconds': 300, 'planned_new_calls': planned_new,
+                      'identity_matches': identity_matches, 'identity_mismatch_reason': identity_reason,
+                      'preflight_only': args.preflight_only, 'config_sha256': probe.file_sha(args.config)}
+    with probe.new_run('closeout', inputs, run_parameters, args.output_dir) as run:
+        probe.write(run/'oracle-review.json', probe.read(args.oracle_review))
+        probe.write(run/'source-validation.json', source_validation)
+        probe.write(run/'plan.json', [{'arm': r['arm'], 'question_id': r['question_id'],
+                                     'payload': p, 'provenance': origin} for r, p, _, origin in work])
+        results, checks, attempted = [], [], 0
+        try:
+            with gpu.keep_awake(), service(args.config, run, True) as (_, identity), \
+                    (run/'api.jsonl').open('x', encoding='utf-8', newline='\n') as log, \
+                    (run/'results.jsonl').open('x', encoding='utf-8', newline='\n') as out:
+                for row, payload, previous, origin in work:
+                    prompt = thinking.native_json(config, '/apply-template', payload)['prompt']
+                    count = len(thinking.native_json(config, '/tokenize',
+                                {'content': prompt, 'add_special': True, 'parse_special': True})['tokens'])
+                    checks.append({'arm': row['arm'], 'question_id': row['question_id'],
+                                   'prompt_tokens': count, 'generation_protection': payload['max_tokens']})
+                    if count+payload['max_tokens'] > 16384:
+                        raise ValueError('closeout input plus generation protection exceeds 16K')
+                probe.write(run/'context-checks.json', checks)
+                if not args.preflight_only:
+                    for row, payload, previous, origin in work:
+                        sample = f'1:on:{row["arm"]}:{row["question_id"]}'
+                        if previous is None:
+                            if attempted >= 13:
+                                raise ValueError('closeout call budget exhausted')
+                            attempted += 1
+                            answer = thinking.stream_chat(config, payload, log, sample, 4096)
+                        else:
+                            answer = deepcopy(previous['answer'])
+                        record = {**row, 'answer': answer, 'provenance': origin,
+                                  'citations': mvp.citation_audit(answer['text'], row['retrieved']),
+                                  'semantic_review': 'not_evaluated', 'user_acceptance': 'not_reviewed'}
+                        out.write(probe.canonical(record)+'\n')
+                        out.flush()
+                        results.append(record)
+                        print(f'closeout {len(results)}/13 {sample} {origin["kind"]} {answer["status"]}',
+                              file=sys.stderr, flush=True)
+                        if answer['status'] == 'error':
+                            raise RuntimeError('formal API failure; partial results retained without retry')
+        finally:
+            probe.write(run/'summary.json', {'planned': 13, 'planned_new_calls': planned_new,
+                        'new_model_calls': attempted, 'reused_results': sum(r['provenance']['kind'] == 'reused' for r in results),
+                        'results': len(results), 'normal_completion': sum(r['answer']['status'] == 'ok' for r in results),
+                        'preflight_only': args.preflight_only, 'semantic_review': 'not_evaluated',
+                        'user_acceptance': 'not_reviewed', 'performance_comparison': 'not_evaluated'})
+            (run/'report.md').write_text('# BM25 A/B 与 Oracle 收尾运行\n\n'
+                f'计划13份结果；新请求{attempted}次，保存{len(results)}份结果。'
+                '详细条件见plan.json、原始调用见api.jsonl；未作语义验收或性能比较。\n', encoding='utf-8')

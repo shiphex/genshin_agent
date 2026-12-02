@@ -190,6 +190,8 @@ def main(argv=None):
     parser.add_argument('--baseline-review', type=Path)
     args = parser.parse_args(argv)
     prior, manifest = probe.load_run(args.run)
+    if manifest['parameters']['action'] == 'closeout':
+        return review_closeout(args, prior, manifest)
     if manifest['parameters']['action'] != 'compare-thinking':
         raise ValueError('expected a completed thinking comparison')
     rows = mvp.load_jsonl(prior/'results.jsonl')
@@ -283,6 +285,112 @@ def main(argv=None):
             lines += ['', f"旧思考正文上限{limits['old']}，新思考正文上限{limits['new']}；思考预算、输入证据与采样不变。"
                       '总生成保护和客户端时限随额度调整，实际参数见模型运行manifest。',
                       *failure.report(review['limit_comparison'])]
+        (run/'report.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
+    return 0
+
+
+def review_closeout(args, prior, manifest):
+    """Reuse explicit judgement validation; do not fabricate GPU or paired-mode data."""
+    try:
+        from .present_r024_review import present, summarize
+    except ImportError:
+        from present_r024_review import present, summarize
+    if args.baseline_run or args.baseline_review:
+        raise ValueError('closeout does not use the thinking-limit baseline comparison')
+    rows = mvp.load_jsonl(prior/'results.jsonl')
+    panel = manifest['parameters']['panel']
+    oracle_panel = manifest['parameters']['oracle_panel']
+    expected = {(a, q) for q in panel for a in ['A', 'B']} | {('Oracle', q) for q in oracle_panel}
+    if len(rows) != 13 or {(r['arm'], r['question_id']) for r in rows} != expected:
+        raise ValueError('closeout review requires the complete five-pair/three-Oracle panel')
+    decisions = probe.read(args.decisions)
+    comparisons = decisions.get('comparisons', {})
+    if set(comparisons) != set(panel) or any(not comparisons[q].get('ab')
+            or (q in oracle_panel and not comparisons[q].get('oracle')) for q in panel):
+        raise ValueError('closeout requires explicit per-question A/B and Oracle diagnoses')
+    review = assemble(rows, decisions, True)
+    review['source_validation'] = verify_sources(rows, args.raw_root)
+    historical_inputs, histories = [], {}
+    for key, source in decisions.get('historical_judgement_sources', {}).items():
+        name = source['run']
+        if name not in histories:
+            old, _ = probe.load_run(Path(name))
+            histories[name] = {r['answer_fingerprint']: r for r in probe.read(old/'semantic-review.json')['results']}
+            historical_inputs += [old/'run_manifest.json', old/'semantic-review.json']
+        previous = histories[name].get(key)
+        judgement = decisions['decisions'].get(key)
+        if not previous or not judgement or any(previous.get(k) != judgement.get(k)
+                for k in ('verdict', 'criteria', 'reason', 'failures', 'sufficiency')):
+            raise ValueError('reused historical judgement changed')
+    review['historical_judgement_sources'] = decisions.get('historical_judgement_sources', {})
+    views = [present(r, r['arm'], f'/results/{i}') for i, r in enumerate(review['results'])]
+    review['presentation'] = {'results': views, 'by_arm': {
+        arm: summarize([v for v in views if v['arm'] == arm]) for arm in ['A', 'B', 'Oracle']}}
+    review['closeout_comparisons'] = comparisons
+    summary = probe.read(prior/'summary.json')
+    inputs = [prior/'run_manifest.json', prior/'results.jsonl', prior/'summary.json',
+              prior/'plan.json', prior/'oracle-review.json', args.decisions, Path(__file__),
+              Path(__file__).with_name('present_r024_review.py'),
+              Path(__file__).with_name('answer_failure_analysis.py'),
+              Path(__file__).with_name('full_corpus.py'), *historical_inputs]
+    with probe.new_run('closeout-answer-review', inputs,
+                       {'answers_sha256': probe.file_sha(prior/'results.jsonl'),
+                        'answer_run': str(prior), 'reviewer': review['reviewer'],
+                        'user_acceptance': 'not_reviewed'}) as run:
+        probe.write(run/'explicit-decisions.json', decisions)
+        lines = ['# BM25 五题 A/B 与三题 Oracle', '',
+                 '单轮诊断面板；不外推110题正确率，也不据此切换默认基线。AI审阅不是用户逐题验收。', '',
+                 f"新问答请求{summary['new_model_calls']}次，复用A回答{summary['reused_results']}份，共13份结果。"
+                 '复用来源和实际请求见回答运行plan.json与api.jsonl；本次不比较性能。', '',
+                 'A为通用Jieba，B增加既有6454个结构化领域词；均关闭alias，不加入5个正文词。'
+                 '固定Top5、k1=1.2、b=0.75、9B Q4_K_M、思考1024、正文4096、temperature=0、seed=42、300秒。', '',
+                 'Oracle以核对后的完整原文替换检索结果，三题分别运行一次，供A/B共用。'
+                 '它同时改变证据内容、数量及噪声，改善仅作个案诊断，不构成确定因果或检索质量指标。', '',
+                 '事实pass仅表示审阅未发现明确事实错误，不证明证据充分或覆盖完整。'
+                 '覆盖与补充证据附注可重叠；引用ID合法不证明引用支持了相应断言。', '',
+                 '| 组 | 份数 | API正常 | 引用格式检查 | 裸ID合法 | 事实pass/fail/待核/未评 | 有覆盖附注 | 有补充证据附注 | 整答pass/fail/待核 |',
+                 '| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |']
+        for arm in ['A', 'B', 'Oracle']:
+            group = [r for r in review['results'] if r['arm'] == arm]
+            view = review['presentation']['by_arm'][arm]
+            facts, legacy = view['factual_check'], view['legacy_verdicts']
+            lines.append(f"| {arm} | {len(group)} | {sum(r['api_status']=='ok' for r in group)} | "
+                         f"{sum(r['citations']['canonical_complete'] for r in group)} | "
+                         f"{sum(r['citations']['raw_ids_legal'] for r in group)} | "
+                         + '/'.join(str(facts[k]) for k in ['pass', 'fail', 'uncertain', 'not_reviewed'])
+                         + f" | {view['coverage_notes']} | {view['evidence_notes']} | "
+                         + '/'.join(str(legacy.get(k, 0)) for k in ['pass', 'fail', 'uncertain'])+' |')
+        retrieval = {}
+        for arm in ['A', 'B']:
+            locations = [r['source_location'] for r in rows if r['arm'] == arm]
+            retrieval[arm] = {'hit_questions': sum(r['hit_at_k'] for r in locations),
+                              'questions': len(locations),
+                              'matched': sum(r['matched_locations'] for r in locations),
+                              'annotated': sum(r['annotated_locations'] for r in locations),
+                              'macro_coverage': statistics.mean(r['coverage_at_k'] for r in locations)}
+        review['retrieval_source_location'] = retrieval
+        lines += ['', '| 组 | Hit@5题数 | 宏Coverage@5 | 命中标注位置 |',
+                  '| --- | ---: | ---: | ---: |']
+        for arm, values in retrieval.items():
+            lines.append(f"| {arm} | {values['hit_questions']}/{values['questions']} | "
+                         f"{values['macro_coverage']:.2%} | {values['matched']}/{values['annotated']} |")
+        lines += ['', '上表复用原检索结果，仅计算这5题的来源位置代理指标，不能替代语义证据覆盖或回答质量。']
+        lines += ['', '## 逐题诊断', '']
+        for qid in panel:
+            lines += [f'### {qid}', '', comparisons[qid]['ab'], '']
+            if qid in oracle_panel:
+                lines += ['Oracle：'+comparisons[qid]['oracle'], '']
+            for r in review['results']:
+                if r['question_id'] == qid:
+                    lines += [f"- {r['arm']}：{r['verdict']}；送达证据{r.get('sufficiency', '未评')}。{r['reason']}"]
+            lines += ['']
+        verified = review['source_validation']
+        lines += ['## 可追溯性', '',
+                  f"冻结原文核对{verified['raw_files_verified']}份文件、{verified['unique_chunks_verified']}个片段、"
+                  f"{verified['source_spans_verified']}处跨度；来源身份与逐答引用检查保存在semantic-review.json。",
+                  f"完整回答运行：{Path(os.path.relpath(prior, run)).as_posix()}；历史A判断的复用来源见explicit-decisions.json。",
+                  '保留历史判断的覆盖、引用、来源限定及未决说明；不追认题库或20题事实核验已获用户验收。']
+        probe.write(run/'semantic-review.json', review)
         (run/'report.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
     return 0
 

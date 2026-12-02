@@ -353,7 +353,7 @@ def update_check(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['lexicon', 'review', 'model-terms', 'evaluate', 'answers', 'report', 'update', 'update-check', 'compare-thinking'])
+    parser.add_argument('action', choices=['lexicon', 'review', 'model-terms', 'evaluate', 'answers', 'report', 'update', 'update-check', 'compare-thinking', 'closeout'])
     parser.add_argument('--corpus', type=Path, default=DEFAULT_CORPUS)
     parser.add_argument('--questions', type=Path, default=DEFAULT_QUESTIONS)
     for name in ['previous-run', 'lexicon-run', 'review', 'retrieval-run', 'answer-run', 'resume-run', 'config', 'output-dir']:
@@ -367,6 +367,9 @@ def main(argv=None):
     parser.add_argument('--modes', nargs='+', choices=['off', 'on'], default=['off', 'on'])
     parser.add_argument('--final-token-limit', type=int, default=1536)
     parser.add_argument('--request-timeout', type=int)
+    parser.add_argument('--question-ids', nargs='+')
+    parser.add_argument('--oracle-question-ids', nargs='+')
+    parser.add_argument('--oracle-review', type=Path)
     args = parser.parse_args(argv)
     try:
         if args.action == 'compare-thinking':
@@ -400,7 +403,9 @@ def main(argv=None):
                 import bm25_model
             if not args.config:
                 raise ValueError('model stages require --config')
-            (bm25_model.model_terms if args.action == 'model-terms' else bm25_model.answers)(args)
+            stages = {'model-terms': bm25_model.model_terms, 'answers': bm25_model.answers,
+                      'closeout': bm25_model.closeout}
+            stages[args.action](args)
     except KeyboardInterrupt:
         return 130
     except Exception as error:

@@ -61,3 +61,6 @@ __pycache__/
 !/rag/data/outputs/bm25/r026/
 /rag/data/outputs/bm25/r026/*
 !/rag/data/outputs/bm25/r026/report.md
+!/rag/data/outputs/bm25/r030/
+/rag/data/outputs/bm25/r030/*
+!/rag/data/outputs/bm25/r030/report.md
