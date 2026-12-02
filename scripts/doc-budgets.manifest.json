@@ -15,6 +15,7 @@
   "rag/docs/data.md": 1600,
   "rag/docs/structured_corpus.md": 2200,
   "rag/docs/bm25.md": 3500,
+  "rag/docs/embedding_profile.md": 1900,
   "rag/docs/bm25-results.md": 3700,
   "rag/docs/local_model.md": 1800,
   "rag/eval/README.md": 1600,

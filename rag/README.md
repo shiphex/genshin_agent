@@ -31,6 +31,7 @@ description: "提供当前 RAG 基线、语料检索、题库准备和 Hugging F
 | [数据管理](docs/data.md) | 基线、独立输出、保留与更新规则 |
 | [结构化语料V2](docs/structured_corpus.md) | 逐句内容、精简模型证据、候选出处迁移与HF加载 |
 | [BM25探针](docs/bm25.md) | 自动词表、别名、版本更新及检索／回答对照 |
+| [Embedding统计](docs/embedding_profile.md) | BGE模型准备、长度与重复率、参数化容量估算 |
 | [开发文档](docs/README.md) | 当前规则与爬虫恢复交接 |
 
 `data/` 仅保留 corpus、review20、smoke 三组原件；说明留在上述文档中。旧实验、题库原型、审阅包和兼容映射已按用户决定淘汰，不再是恢复入口。

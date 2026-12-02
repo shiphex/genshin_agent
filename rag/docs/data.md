@@ -34,7 +34,7 @@ catalog 的 `source_snapshot`、`raw_root` 标识默认语料的历史来源；`
 
 ## 新输出与更新
 
-新生成内容统一写入 `data/outputs/<用途>/` 的独立编号目录；用途为 corpus、prepared、retrieval、model、review、hf或bm25，目录按需创建。例如 retrieval/r001 是第1次检索运行，随后 r002、r003；工具自动分配，编号不代表版本或基线。已有目录、原始目录、基线及已有运行的嵌套目录拒绝写入；失败／中断编号不复用。普通运行不修改catalog或当前入口。[BM25](bm25.md)的词表、审核、索引和模型阶段分别创建新运行，完成后只读复用。
+新生成内容写入 `data/outputs/<用途>/rNNN/`，用途为 corpus、prepared、retrieval、model、review、hf、bm25或[embedding_profile](embedding_profile.md)。工具自动编号，编号不代表版本或基线。已有目录、原始目录、基线及已有运行的嵌套目录拒绝写入；失败／中断编号不复用。普通运行不修改catalog或当前入口。[BM25](bm25.md)的词表、审核、索引和模型阶段分别创建新运行，完成后只读复用。
 
 检索评测 V0 的 results.jsonl 逐题刷新，summary.json 保存指标、分母、计时与完整性，report.md 提供简短说明；manifest 记录输入及执行源码指纹、实际参数、运行环境和终态产物哈希。失败／中断保留已完成题目与不完整汇总，不能当成完整评测。review_status 仍为 not_reviewed；语义覆盖和答案正确性保持未评测。操作和协议分别由[模块说明](../README.md#110题检索评测)与[题库说明](../eval/README.md#检索评测协议-v0)维护。
 
