@@ -28,6 +28,7 @@ Agent Note 保存实现和普通文档不能充分解释的重要决策原因、
 
 ## 当前记录
 
+- [Embedding细粒度切块](implemented/2026-12-03-embedding-granularity.md)：固定E3判据、实际论据增退及资源成本。
 - [RAG Embedding检索探针](implemented/2026-12-02-rag-embedding-probe.md)记录参考编码、父块检索、融合和量化对照。
 - [回答评价分项与报告发布](implemented/2026-12-01-answer-review-dimensions.md)：事实核对、覆盖与证据附注、完成状态及本轮报告白名单。
 - [BM25与自动词表探针](implemented/2026-12-01-rag-bm25-probe.md)：分词、别名消融、增量词表及9B小样本的收益与限制。

@@ -32,7 +32,8 @@ DEFAULT_BM25 = PROJECT / 'rag/data/outputs/bm25/r009'
 SOURCE_NAMES = ['embedding_probe.py', 'embedding.py', 'embedding_chunking.py', 'artifact_catalog.py',
                 'corpus_schema.py', 'prepare_embedding_model.py', 'profile_embedding_corpus.py',
                 'evaluate_retrieval.py', 'evaluate_rag_mvp.py', 'bm25.py', 'bm25_probe.py',
-                'full_corpus.py', 'prepare_rag_mvp.py', 'gpu_telemetry.py']
+                'full_corpus.py', 'prepare_rag_mvp.py', 'gpu_telemetry.py',
+                'embedding_granularity.py', 'analyze_embedding_retrieval.py']
 FIXED = {'threads': 2, 'interop_threads': 1, 'batch_size': 8, 'online_batch_size': 1,
          'max_tokens': 512, 'dimensions': 512, 'pooling': 'cls', 'normalization': 'l2',
          'dtype': 'float32', 'device': 'cpu', 'attention': 'eager', 'overlap': 0,
@@ -260,9 +261,38 @@ def build(args):
         from embedding_chunking import make_children, audit_children
     engine.configure_threads()
     model_files = [args.model_dir / name for name in sorted(REQUIRED | {'README.md', 'model_manifest.json'})]
+    reuse_run = getattr(args, 'reuse_e2_run', None)
+    limit = 256 if args.variant == 'e3' else 512
+    inputs = [args.corpus, *model_files]
+    if reuse_run is not None:
+        if args.variant != 'e3':
+            raise ValueError('vector reuse is only supported for E3')
+        reuse_run, reuse_manifest = load_run(reuse_run, 'build')
+        if reuse_manifest['parameters']['variant'] != 'e2':
+            raise ValueError('reuse requires an E2 index')
+        for key in ('threads', 'interop_threads', 'batch_size', 'dtype', 'pooling', 'normalization'):
+            if reuse_manifest['parameters'].get(key) != FIXED[key]:
+                raise ValueError('reuse encoding configuration differs: ' + key)
+        check_input(args.corpus, reuse_manifest)
+        inputs += [reuse_run / n for n in ('run_manifest.json', 'index.json', 'children.jsonl', 'vectors.npy')]
     params = {'variant': args.variant, 'corpus': str(args.corpus.resolve()),
-              'model_dir': str(args.model_dir.resolve()), 'raw_root': str(args.raw_root.resolve())}
-    with new_run('build', [args.corpus, *model_files], params, args.output_dir) as run:
+              'model_dir': str(args.model_dir.resolve()), 'raw_root': str(args.raw_root.resolve()),
+              'max_tokens': limit, 'model_max_tokens': 512,
+              'reuse_e2_run': str(reuse_run) if reuse_run else None}
+    if args.variant == 'e3':
+        try:
+            from .embedding_granularity import PROTOCOL
+        except ImportError:
+            from embedding_granularity import PROTOCOL
+        params['granularity_protocol_sha256'] = digest(PROTOCOL)
+        note = PROJECT / '.agents/notes/proposed/2026-12-03-embedding-granularity.md'
+        if note.is_file():
+            inputs.append(note)
+    with new_run('build', inputs, params, args.output_dir) as run:
+        if args.variant == 'e3':
+            write(run / 'protocol.json', PROTOCOL)
+            if note.is_file():
+                (run / 'preregistered-note.md').write_bytes(note.read_bytes())
         total = time.perf_counter()
         phases = {'before_import': memory_snapshot()}
         with resources(run, 'build'):
@@ -291,7 +321,7 @@ def build(args):
             started = time.perf_counter()
             with (run / 'children.jsonl').open('x', encoding='utf-8', newline='\n') as stream:
                 for row in corpus:
-                    group = make_children(row, encoder.tokenizer, args.variant)
+                    group = make_children(row, encoder.tokenizer, args.variant, max_tokens=limit)
                     audits.append(audit_children(row, group))
                     for child in group:
                         child['row'] = len(children)
@@ -305,8 +335,22 @@ def build(args):
             chunk_seconds = time.perf_counter() - started
             phases['before_encode'] = memory_snapshot()
             started = time.perf_counter()
-            vectors = encoder.encode([c['input_text'] for c in children], batch_size=8,
-                                     truncation=args.variant == 'e1')
+            reused = []
+            if reuse_run:
+                try:
+                    from .embedding_granularity import reuse_vectors
+                except ImportError:
+                    from embedding_granularity import reuse_vectors
+                if read(reuse_run / 'index.json')['encoder'] != encoder.identity:
+                    raise ValueError('E2 reuse encoder identity differs')
+                old_vectors = np.load(reuse_run / 'vectors.npy', allow_pickle=False)
+                vectors, reused = reuse_vectors(encoder, children, jsonl(reuse_run / 'children.jsonl'), old_vectors)
+                del old_vectors
+                write(run / 'vector-reuse.json', {'source_run': str(reuse_run),
+                    'source_vectors_sha256': sha(reuse_run / 'vectors.npy'), 'rows': reused})
+            else:
+                vectors = encoder.encode([c['input_text'] for c in children], batch_size=8,
+                                         truncation=args.variant == 'e1')
             encode_seconds = time.perf_counter() - started
             phases['after_encode'] = memory_snapshot()
             started = time.perf_counter()
@@ -318,15 +362,19 @@ def build(args):
             'corpus_sha256': sha(args.corpus), 'parents': len(corpus), 'rows': len(children),
             'children_sha256': sha(run / 'children.jsonl'), 'vectors_sha256': sha(run / 'vectors.npy'),
             'dtype': 'float32', 'shape': list(vectors.shape), 'encoder': encoder.identity,
-            'chunking': {'version': 1, 'max_tokens': 512, 'overlap': 0},
+            'chunking': {'version': 1, 'max_tokens': limit, 'overlap': 0},
             'raw_root': str(args.raw_root.resolve())})
         write(run / 'summary.json', {'action': 'build', 'variant': args.variant, 'parents': len(corpus),
             'children': len(children), 'lengths': distribution([c['tokens'] for c in children]),
+            'children_per_parent': distribution(list(Counter(c['parent_id'] for c in children).values())),
+            'reused_vectors': len(reused), 'newly_encoded_vectors': len(children) - len(reused),
+            'build_timing_scope': 'actual build with reuse; not a from-scratch estimate' if reuse_run else 'from scratch',
             'original_lengths': distribution([c['original_tokens'] for c in children]),
             'split_reasons': dict(Counter(c['split_reason'] for c in children)),
             'intentional_truncated_parents': sum(c.get('intentional_truncation', False) for c in children),
             'raw_verification': raw_audit, 'coverage_audits': audits,
             'vector_payload_bytes': vectors.nbytes, 'vector_file_bytes': (run / 'vectors.npy').stat().st_size,
+            'mapping_file_bytes': (run / 'children.jsonl').stat().st_size,
             'imports_seconds': imports_seconds, 'model_load_seconds': load_seconds,
             'source_validation_seconds': source_seconds, 'chunk_seconds': chunk_seconds,
             'encode_seconds': encode_seconds, 'save_seconds': save_seconds,
@@ -734,16 +782,17 @@ def worker(request):
         import numpy as np
     import threadpoolctl
     encoder = None
-    if arm in ('E1', 'E2', 'H'):
+    if arm in ('E1', 'E2', 'E3', 'H'):
         import torch
         import transformers
     timings['imports_seconds'] = time.perf_counter() - start
     phases['after_import'] = memory_snapshot()
-    if arm in ('E1', 'E2', 'H'):
-        info = read(Path(request['e1_run']) / 'run_manifest.json')
+    if arm in ('E1', 'E2', 'E3', 'H'):
+        encoder_run = Path(request.get('e3_run') if arm == 'E3' else request.get('e1_run', request['e2_run']))
+        info = read(encoder_run / 'run_manifest.json')
         start = time.perf_counter()
         encoder = engine.Encoder(Path(info['parameters']['model_dir']))
-        if encoder.identity != read(Path(request['e1_run']) / 'index.json')['encoder']:
+        if encoder.identity != read(encoder_run / 'index.json')['encoder']:
             raise ValueError('performance query encoder differs from document encoder')
         timings['model_load_seconds'] = time.perf_counter() - start
         phases['after_model_load'] = memory_snapshot()
@@ -760,6 +809,8 @@ def worker(request):
         phases['after_bm25_load'] = memory_snapshot()
     if arm != 'A':
         index_run = Path(request['e1_run'] if arm == 'E1' else request['e2_run'])
+        if arm == 'E3':
+            index_run = Path(request['e3_run'])
         if arm == 'search_int8':
             index_run = Path(request['int8_run'])
         start = time.perf_counter()
@@ -1045,9 +1096,11 @@ def detailed_report(retrieval, quantized, manifest, results, quantization, decis
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest='command', required=True, metavar='{build,evaluate,int8,report}')
+    commands = parser.add_subparsers(dest='command', required=True,
+        metavar='{build,evaluate,int8,report,compare-granularity,report-granularity}')
     p = commands.add_parser('build')
-    p.add_argument('--variant', choices=['e1', 'e2'], required=True)
+    p.add_argument('--variant', choices=['e1', 'e2', 'e3'], required=True)
+    p.add_argument('--reuse-e2-run', type=Path)
     p.add_argument('--model-dir', type=Path, default=DEFAULT_MODEL)
     p.add_argument('--corpus', type=Path, default=DEFAULT_CORPUS)
     p.add_argument('--raw-root', type=Path, default=PROJECT / catalog.load_catalog()['raw_input']['path'])
@@ -1069,6 +1122,21 @@ def main(argv=None):
     p.add_argument('--int8-run', type=Path, required=True)
     p.add_argument('--decisions', type=Path)
     p.set_defaults(func=report)
+    def granularity_call(args):
+        try:
+            from . import embedding_granularity as granularity
+        except ImportError:
+            import embedding_granularity as granularity
+        return (granularity.compare if args.command == 'compare-granularity' else granularity.report)(args)
+    p = commands.add_parser('compare-granularity')
+    for name in ('e2-run', 'e3-run', 'reference-run', 'analysis-run'):
+        p.add_argument('--' + name, type=Path, required=True)
+    p.add_argument('--rounds', type=positive, default=5)
+    p.set_defaults(func=granularity_call)
+    p = commands.add_parser('report-granularity')
+    p.add_argument('--comparison-run', type=Path, required=True)
+    p.add_argument('--reviews', type=Path, required=True)
+    p.set_defaults(func=granularity_call)
     for p in commands.choices.values():
         p.add_argument('--output-dir', type=Path)
     private = commands.add_parser('_worker')

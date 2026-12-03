@@ -162,17 +162,19 @@ def _split_end(row, units, index, start, prefix, tokenizer, limit):
     return stop, 'token_offset'
 
 
-def make_children(row, tokenizer, variant='e2', max_tokens=512):
+def make_children(row, tokenizer, variant='e2', max_tokens=None):
     """Return zero-based children; input offsets include the title, newline and any repeated label."""
-    if variant not in ('e1', 'e2') or type(max_tokens) is not int or max_tokens <= 0:
-        raise ValueError('expected e1/e2 and a positive integer token limit')
+    if max_tokens is None:
+        max_tokens = 256 if variant == 'e3' else 512
+    if variant not in ('e1', 'e2', 'e3') or type(max_tokens) is not int or max_tokens <= 0:
+        raise ValueError('expected e1/e2/e3 and a positive integer token limit')
     if getattr(tokenizer, 'truncation_side', 'right') != 'right':
         raise ValueError('embedding tokenizer requires right truncation')
     units = _layout(row)
     text = row['text']
     header = row['title'] + '\n'
     original_tokens = len(_encode(tokenizer, header + text)['input_ids'])
-    split = variant == 'e2' and original_tokens > max_tokens
+    split = variant in ('e2', 'e3') and original_tokens > max_tokens
     children = []
     start = index = 0
     while start < len(text):

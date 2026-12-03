@@ -50,7 +50,7 @@ HF候选从完成构建导出，manifest的baseline_id=null，origin_baseline_id
 
 ## 获取与清理
 
-`data/`默认忽略；授权的BM25报告与Embedding r009报告按`.gitignore`白名单入Git，其余运行附件仅存本地。新克隆需另备原件才能通过catalog校验。[数据获取与验证](../README.md#数据获取与验证)
+`data/`默认忽略；授权的BM25报告与Embedding r009、r018报告按`.gitignore`白名单入Git，其余运行附件仅存本地。新克隆需另备原件才能通过catalog校验。[数据获取与验证](../README.md#数据获取与验证)
 
 用户明确清理运行目录的源码副本时，删除副本及清单中的对应路径，保留已记录的源码哈希与运行身份；不将当前脚本冒充历史执行源码。
 

@@ -71,3 +71,8 @@ __pycache__/
 !/rag/data/outputs/embedding/r009/
 /rag/data/outputs/embedding/r009/*
 !/rag/data/outputs/embedding/r009/report.md
+
+# User-authorized final E3 report; all other run artifacts remain local.
+!/rag/data/outputs/embedding/r018/
+/rag/data/outputs/embedding/r018/*
+!/rag/data/outputs/embedding/r018/report.md
