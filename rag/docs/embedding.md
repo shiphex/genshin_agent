@@ -14,6 +14,7 @@ description: "提供 BGE 向量检索、父块对照、融合与存储量化探�
 - [索引与排序](#索引与排序)
 - [出处核对与偏移](#出处核对与偏移)
 - [指标与测量](#指标与测量)
+- [离线多K分析](#离线多k分析)
 - [向量量化与后续阶段](#向量量化与后续阶段)
 - [Dev Note](#dev-note)
 
@@ -77,6 +78,22 @@ E2 的正文偏移应恰好覆盖原块。索引子块用来排序，按每个�
 性能默认对全部 110 题运行 5 轮，每轮每组使用独立进程，奇偶轮翻转组别顺序。单列首次查询、随后 5 题预热及全部题目的稳态分位数。另起工作进程采样资源，该轮查询耗时排除在计时汇总之外。加载分阶段记录，在线查询记录编码、BM25、向量检索和融合耗时。进程重启后文件系统缓存仍可能存在。真实游戏和并行 9B 的资源影响待验证。
 
 质量评测保存并共用查询向量，`results.jsonl` 的耗时不含查询编码；完整在线耗时读取 `performance/`，每次实际编码查询。未超长父块单独核对 E1/E2 输入及向量一致性，截断诊断只标记可能恢复的范围，仍需原文确认论据。构建数据阶段计时不含清单封存，完整运行区间见 manifest。
+
+## 离线多K分析
+
+[分析入口](../scripts/analyze_embedding_retrieval.py)仅用标准库，复算已有A／E2父块排名的K=5、10、20、50、100，不加载模型、索引或重新检索。核验原运行全部产物哈希、题库／语料身份、两组完整Top100及逐题Top5一致性；不符则失败，不补跑。
+
+```powershell
+uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B rag/scripts/analyze_embedding_retrieval.py --retrieval-run rag/data/outputs/embedding/r003 --classifications rag/data/outputs/embedding/r009/classifications.json --reviews rag/data/outputs/embedding/r009/case-reviews.json
+```
+
+`--classifications`必需：含schema_version=1、题库及检索manifest的SHA-256、methodology和questions；逐题含question_id、primary_type、tags、reason。类别枚举见脚本，题号必须完整且唯一；主类型互斥，标签重叠。[标注示例](../data/outputs/embedding/r009/classifications.json)
+
+`--reviews`可省略，此时标记案例未核对；提供时须绑定分类指纹并覆盖确定性选择的全部案例和不可达标注。核对引文、原文字段字符范围、父块及文件哈希；原文默认取catalog.raw_input.path，可用`--raw-root`覆盖。抽查不登记用户验收。[核对示例](../data/outputs/embedding/r009/case-reviews.json)
+
+结果按总体、主类型、标签及来源可达性保存多K明细、分母和逐题增退。缺失仍保留分母，不把字段未映射当成整题缺证据。输出沿用embedding新编号，`--output-dir`只接受新目录；写入后失败／中断保留终态，不覆盖历史。
+
+r009的完整报告随Git，含逐题分类及案例原文核对；上述分类／核对JSON与其余运行附件仍需另备本地原件。
 
 ## 向量量化与后续阶段
 

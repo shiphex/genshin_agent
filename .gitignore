@@ -64,3 +64,10 @@ __pycache__/
 !/rag/data/outputs/bm25/r030/
 /rag/data/outputs/bm25/r030/*
 !/rag/data/outputs/bm25/r030/report.md
+
+# User-authorized A/E2 multi-K report; vectors and JSON attachments stay local.
+!/rag/data/outputs/embedding/
+/rag/data/outputs/embedding/*
+!/rag/data/outputs/embedding/r009/
+/rag/data/outputs/embedding/r009/*
+!/rag/data/outputs/embedding/r009/report.md
