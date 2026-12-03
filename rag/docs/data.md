@@ -34,7 +34,7 @@ catalog 的 `source_snapshot`、`raw_root` 标识默认语料的历史来源；`
 
 ## 新输出与更新
 
-新生成内容写入 `data/outputs/<用途>/rNNN/`，用途为 corpus、prepared、retrieval、model、review、hf、bm25或[embedding_profile](embedding_profile.md)。工具自动编号，编号不代表版本或基线。已有目录、原始目录、基线及已有运行的嵌套目录拒绝写入；失败／中断编号不复用。普通运行不修改catalog或当前入口。[BM25](bm25.md)的词表、审核、索引和模型阶段分别创建新运行，完成后只读复用。
+新结果写入 `data/outputs/<用途>/rNNN/`，用途为 corpus、prepared、retrieval、model、review、hf、[bm25](bm25.md)、[embedding_profile](embedding_profile.md)或[embedding](embedding.md)。工具自动编号，版本和基线另行管理。已有目录、原始目录、基线及已有运行的嵌套目录拒绝写入，失败／中断编号不复用。BM25和Embedding各阶段独立输出，完成后只读复用。
 
 检索评测 V0 的 results.jsonl 逐题刷新，summary.json 保存指标、分母、计时与完整性，report.md 提供简短说明；manifest 记录输入及执行源码指纹、实际参数、运行环境和终态产物哈希。失败／中断保留已完成题目与不完整汇总，不能当成完整评测。review_status 仍为 not_reviewed；语义覆盖和答案正确性保持未评测。操作和协议分别由[模块说明](../README.md#110题检索评测)与[题库说明](../eval/README.md#检索评测协议-v0)维护。
 
@@ -50,7 +50,7 @@ HF候选从完成构建导出，manifest的baseline_id=null，origin_baseline_id
 
 ## 获取与清理
 
-`data/`默认忽略；本轮5份报告按`.gitignore`白名单入Git，附件仍仅本地。Git不替代原件备份，新克隆缺数据时catalog校验失败；获取见[模块说明](../README.md#数据获取与验证)。
+`data/`默认忽略；授权的BM25报告按`.gitignore`白名单入Git。运行附件和Embedding运行产物仅存本地。新克隆需另备原件才能通过catalog校验。[数据获取与验证](../README.md#数据获取与验证)
 
 用户明确清理运行目录的源码副本时，删除副本及清单中的对应路径，保留已记录的源码哈希与运行身份；不将当前脚本冒充历史执行源码。
 

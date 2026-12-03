@@ -6,7 +6,7 @@ description: "记录项目当前阶段、模块入口及后续工作边界。"
 
 ## 摘要
 
-更新：2026-12-02。项目目标是以主角／派蒙身份参与剧情讨论的agent；生产core尚未确定。本exp/rag-bm25分支从feat/rag-structured-corpus的70d53df创建，完成BM25、自动词表、别名探针及五题A/B与Oracle收尾。角色对话、界面、玩家进度和防剧透尚未实现。默认语料、110题、20题核验与三题Smoke保持既有基线。
+更新：2026-12-02。项目目标是以主角／派蒙身份参与剧情讨论的agent。生产core、角色对话、界面、玩家进度与防剧透尚未实现。当前exp/rag-embedding分支在BM25探针基础上比较向量检索、父块切分与融合。默认语料、110题、20题核验与三题Smoke沿用既有基线。
 
 ## 目录
 
@@ -17,7 +17,7 @@ description: "记录项目当前阶段、模块入口及后续工作边界。"
 
 - [Benchmarks分类索引](Benchmarks/README.md)、[模块context](Benchmarks/context.md)：按任务分类的Core与剧情评测、共享support及根uv环境。
 - [RAG说明](rag/README.md)、[模块context](rag/context.md)：操作、当前问题和最近验证。
-- [BM25技术探针](rag/docs/bm25.md)：本分支的自动词表、别名及检索／回答对照入口。
+- [Embedding检索探针](rag/docs/embedding.md)、[BM25技术探针](rag/docs/bm25.md)：独立的向量／融合与词面检索对照。
 - [catalog](rag/catalog.json)、[基线规则](rag/docs/data.md)：当前资源、来源与新输出。
 - [110题与20题核验](rag/eval/README.md)、[三题Smoke](rag/eval/smoke/README.md)：用途和独立验收状态。
 - [架构](docs/architecture.md)、[开发流程](docs/development.md)、[文档规范](docs/AGENTS.md)、[术语](docs/terminology.md)与[Agent Notes](.agents/notes/README.md)：按任务阅读。
