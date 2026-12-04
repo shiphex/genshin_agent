@@ -44,7 +44,13 @@ jobs:
           enable-cache: false
       - name: Test RAG
         run: uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B -m unittest discover -s rag/tests -v
-      - name: Install benchmark dependencies
-        run: uv --cache-dir .cache/uv sync --locked --group benchmark --no-python-downloads --python 3.11
+      - name: Install benchmark and optional SDK probe dependencies
+        run: uv --cache-dir .cache/uv sync --locked --group benchmark --group core-sdk --no-python-downloads --python 3.11
       - name: Test Benchmarks
         run: uv --cache-dir .cache/uv run --locked --group benchmark --offline --no-python-downloads --python 3.11 python -B -m unittest discover -s Benchmarks -t . -v
+      - name: Test retained research probes
+        run: |
+          uv --cache-dir .cache/uv run --locked --group benchmark --offline --no-python-downloads --python 3.11 python -B -m unittest discover -s probes/core_self/tests -v
+          uv --cache-dir .cache/uv run --locked --group benchmark --group core-sdk --offline --no-python-downloads --python 3.11 python -B -m unittest discover -s probes/core_sdk/tests -v
+          uv --cache-dir .cache/uv run --locked --group benchmark --offline --no-python-downloads --python 3.11 python -B -m unittest discover -s probes/a06_diagnosis/tests -v
+          uv --cache-dir .cache/uv run --locked --group benchmark --offline --no-python-downloads --python 3.11 python -B -m unittest discover -s probes/structured_rag_validation/tests -v

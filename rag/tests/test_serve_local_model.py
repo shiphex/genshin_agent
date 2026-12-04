@@ -3,6 +3,8 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import stat
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -52,7 +54,9 @@ class ServerCommandTests(unittest.TestCase):
             executable = Path(tmp) / "private-server.exe"
             model = Path(tmp) / "private-model.gguf"
             executable.touch()
+            executable.chmod(executable.stat().st_mode | stat.S_IXUSR)
             model.touch()
+            self.assertIsNotNone(serve.shutil.which(str(executable)))
             settings["llama_cpp"].update(executable=str(executable), model_path=str(model))
             path = Path(tmp) / "api.json"
             path.write_text(json.dumps(settings))
@@ -63,6 +67,27 @@ class ServerCommandTests(unittest.TestCase):
             self.assertNotIn(tmp, output.getvalue())
             self.assertNotIn("test-device", output.getvalue())
             self.assertIn("--ctx-size", output.getvalue())
+
+    @unittest.skipIf(sys.platform == "win32", "POSIX executable permissions are required")
+    def test_dry_run_rejects_existing_file_without_execute_permission(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = self.settings()
+            executable = Path(tmp) / "private-server.exe"
+            model = Path(tmp) / "private-model.gguf"
+            executable.touch()
+            executable.chmod(stat.S_IRUSR | stat.S_IWUSR)
+            model.touch()
+            self.assertIsNone(serve.shutil.which(str(executable)))
+            settings["llama_cpp"].update(executable=str(executable), model_path=str(model))
+            path = Path(tmp) / "api.json"
+            path.write_text(json.dumps(settings))
+            output = io.StringIO()
+            with patch.object(serve.subprocess, "run") as start, \
+                    contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                self.assertEqual(serve.main(["--config", str(path), "--dry-run"]), 1)
+            start.assert_not_called()
+            self.assertNotIn(tmp, output.getvalue())
+            self.assertNotIn("test-device", output.getvalue())
 
 
 if __name__ == "__main__":

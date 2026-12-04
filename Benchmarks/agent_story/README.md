@@ -6,7 +6,7 @@ description: "运行冻结剧情多轮场景、Qwen原生工具预检和pi评分
 
 ## 摘要
 
-16个固定剧情场景在V0固定历史配置下评估证据使用、会话延续与未知边界。通过公共JSONL协议接入候选，统一Qwen、提示词与既有LexicalIndex。符合性与剧情语义分列，比较须结合[适配声明](../support/protocol.md#启动配置)。没有候选实现，不因框架测试通过登记剧情语义通过。
+16个固定剧情场景在V0固定历史配置下评估证据使用、会话延续与未知边界。通过公共JSONL协议接入候选，统一Qwen、提示词与既有LexicalIndex。符合性与剧情语义分列，比较须结合[适配声明](../support/protocol.md#启动配置)。独立[候选及验证探针](../../probes/README.md)保留历史研究，不因框架测试通过登记剧情语义通过。
 
 ## 目录
 
@@ -32,6 +32,8 @@ uv --cache-dir .cache/uv run --locked --group benchmark --offline --no-python-do
 
 默认语料从只读catalog定位并校验指纹，`--corpus`／`--raw-root`可指定自定义材料并记录真实身份。`--model-service-pid`可单列本机服务资源；未提供记未测。`--measure memory`另跑完整场景，不能与timing混合比较。共享测量范围见[说明](../support/measurement.md)。
 
+provider复用RAG的[统一证据转换](../../rag/docs/structured_corpus.md#模型证据)：显式V2输入返回逐句／逐段结构及质量提示，本地保留完整hit；旧格式保持原工具说明和完整命中，包含score。场景仍绑定原题库快照；已知语料、场景或raw错配时失败，不通过更换原料沿用旧Pointer。
+
 ## pi与人工评审
 
 脚本不启动pi、不管理第三方API。将导出的package.json与模板交给已配置pi，填评分后导入。以下目录／评分须先生成，显式输出目录须不存在：
@@ -46,7 +48,7 @@ uv --cache-dir .cache/uv run --locked --group benchmark --offline --no-python-do
 
 ## 材料与限制
 
-[scenarios.json](scenarios.json)绑定原题ID和哈希，按[评测定义](evaluation.md)解析冻结原文；不复制另一份完整题库。参考答案和criteria仅供评审，a04明确预置的证据除外。原题待审状态保留，未知限定于冻结快照。
+[scenarios.json](scenarios.json)绑定原题ID和哈希，按[评测定义](evaluation.md)解析冻结原文；不复制另一份完整题库。load_scenarios可显式指定questions_path，仍核对场景绑定哈希，缺省读取正式题库。参考答案和criteria仅供评审，a04明确预置的证据除外。原题待审状态保留，未知限定于冻结快照。
 
 本类维护输入、模型／检索provider、评审及所属测试；依赖support，不依赖Core oracle。RAG实现只读复用，RAG eval仍在原目录。全套离线测试见[索引](../README.md)；本类可运行 `unittest discover -s Benchmarks/agent_story/tests -t . -v`，仅使用合成语料、有限磁带与回环假HTTP。
 

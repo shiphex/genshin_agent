@@ -1,27 +1,21 @@
 ---
 kind: context
-description: "记录benchmark交付范围、验证状态和后续候选接入边界。"
+description: "记录研究集成、历史模型结论及独立验收边界。"
 ---
 # Benchmark当前状态
 
 ## 摘要
 
-更新：2026-10-30。agent_core／agent_story保留15个Core用例、16个Agent场景及统一CLI；新运行声明V0固定历史评测口径，协议符合性与执行分列，支持可选人工适配声明。support供各分类复用，Python环境统一到项目根。入口见[索引](README.md)，字段见[协议](support/protocol.md)。这里不实现agent core。
+更新：2026-12-04。integration/rag-research-closeout保留公共评测框架、Core候选、A06、结构化及9B诊断，均不作为生产Core选型。[研究入口](reviews/rag-integration/README.md)维护来源、报告及复现说明。
 
 ## 当前状态与边界
 
-Core使用模型／工具替身，Agent接入已部署Qwen和既有词面检索；默认每场景3次，内存采样独立运行。原题库按指纹绑定，原题与新增场景均未因程序验证获得用户逐题验收。
+4B及9B的a06/a07/a10/a11完整样本均未达标。9B成功执行与原生工具调用不等于语义正确；固定证据第三问text为3/3，structured为0/3。C2、固定证据呈现及固定seed重复只作诊断，不计端到端提升或统计显著性。原报告与完整本地评估保留，用户语义验收未进行。
 
-当前没有真实候选适配。有限回放只验证公共框架，不代表候选性能、可靠性或剧情能力。第三方评审模型未运行；pi由外部会话读取包、生成评分并调用导入命令。
-
-第三方review指出严格历史通过率不能直接评价SDK架构；本轮保留检查并明确结果含义，尚未实测出现候选比较偏差。用户选择暂缓自主历史模式，适配声明缺失允许执行但显示未记录；成本声明不视为事实核验。
+Core两路历史执行／协议各9/9，AI初评各6/9，a06共同失败；原性能有顺序偏差，仅作本机描述性比较。[Core入口](reviews/core-probe-20261028/README.md)提供外部证据复算，完整包仍在原分支。
 
 ## 最近验证
 
-Windows离线测试覆盖15个Core正例、ID错配、串扰、步数超限、协议错误、并发provider乱序、worker挂起／崩溃、子进程回收及停止读取stdin的期限。合成模型／语料验证多轮重复、原生工具消息、usage缺失、冻结证据和AI／人工独立评分导入。
+用户反馈Ubuntu CI的题库指纹失败，已在真实Git新检出中复现。根因为Git将冻结输入CRLF转成LF；现按原字节存储三份输入，catalog及题库内容不变。修复后Windows Python3.11新检出413项无失败（2项跳过），WSL Ubuntu Python3.12为413项无失败（15项跳过），Benchmark各89项通过；均不依赖本地语料。
 
-CI已接入[离线测试](../docs/development.md#ci-v0)；Windows空环境、空缓存按workflow联网安装psutil后，73项离线测试通过，远端CI待验证。测试含9项禁止约束回归：forbidden逐条生成必需评分项，覆盖漏项拒绝、fail／uncertain阻止通过、空列表及输入隔离；合成旧运行验证导出和导入不改原件、不补评分项。新旧评分口径见[评审定义](agent_story/evaluation.md#评审与报告)。
-
-迁移轮已验证154个历史文件路径及SHA-256、场景字节、current-003基线指纹、计时／内存回放和根配置追溯；项目15项与RAG 68项测试通过。本轮未重跑这些数据核验或RAG测试，RAG eval仍在原处。
-
-2026-10-30 精确a06的 required 前置正文已定位，前缀验证见[RAG](../rag/context.md#最近验证)。H1/C1、Linux、成本与语义未验收。输出忽略，不提升基线或自动清理。
+完整记录见[交付记录](reviews/rag-integration/delivery.md)。远端修复后CI、dev独立审阅、main及Release仍待完成。Windows为产品运行平台，Linux本次只验证离线工程工具；不重跑真实模型或性能实验。

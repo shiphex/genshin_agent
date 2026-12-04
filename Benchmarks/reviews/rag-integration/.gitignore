@@ -1,0 +1,14 @@
+*
+!.gitignore
+!README.md
+!delivery.md
+!sources.json
+!validation.json
+!structured-4b.md
+!structured-9b.md
+!4b-9b-comparison.md
+!9b-overview.md
+!9b-review-regression.md
+!scripts/
+scripts/*
+!scripts/compare_baseline.py

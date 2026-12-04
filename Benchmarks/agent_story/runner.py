@@ -6,7 +6,8 @@ from Benchmarks.support.metrics import ProcessMeter, paired_order
 from Benchmarks.support.protocol import ProtocolError, ProviderDeadlineError
 import os
 from rag.scripts.evaluate_rag_mvp import LexicalIndex
-from .providers import LiveProvider, SEARCH_TOOL, SYSTEM, citation_check, freeze_sources
+from rag.scripts.corpus_schema import assert_snapshot_match
+from .providers import LiveProvider, SYSTEM, citation_check, freeze_sources, search_tool
 from .scenarios import public_turns
 
 
@@ -16,6 +17,8 @@ def run_agent(adapters, output, suite, corpus, client, raw_root, repeats=3, max_
     if measure not in {"timing", "memory"}:
         raise ValueError("measure must be timing or memory")
     scenes = suite["scenarios"]
+    assert_snapshot_match(corpus, suite.get('source_snapshot'))
+    tool = search_tool(corpus)
     planned = [{"sample_id": f"{a['id']}:{s['id']}:{repeat}", "adapter_id": a["id"], "scenario_id": s["id"],
                 "repeat": repeat, "group": s["group"], "measure": measure, "fixture_only": a.get("fixture_only", False),
                 "policy_group": a["policies"], "conformance_status": "not_evaluated"}
@@ -23,10 +26,11 @@ def run_agent(adapters, output, suite, corpus, client, raw_root, repeats=3, max_
                for a in paired_order(adapters, repeat - 1)]
     store = _store(output, "agent", adapters, planned, {"repeats": repeats, "max_steps": max_steps,
                     "top_k": top_k, "measure": measure, "timeout": timeout, "model": client.config,
-                    "system": SYSTEM, "tools": [SEARCH_TOOL], "story_cutoff": suite.get("story_cutoff"),
+                    "system": SYSTEM, "tools": [tool], "story_cutoff": suite.get("story_cutoff"),
                     "review_status": suite.get("review_status", "pending_review")}, [*input_paths, BENCH / "agent_story/scenarios.json",
                     ROOT / "rag/scripts/evaluate_rag_mvp.py", ROOT / "rag/scripts/prepare_eval.py",
                     ROOT / "rag/scripts/local_model_config.py",
+                    ROOT / "rag/scripts/corpus_schema.py",
                     ROOT / "rag/scripts/artifact_catalog.py"], implementation=BENCH / "agent_story",
                     snapshot_paths=[BENCH / "agent_story/scenarios.json"], evaluation_profile="fixed-history-v0")
     try:
@@ -54,7 +58,7 @@ def run_agent(adapters, output, suite, corpus, client, raw_root, repeats=3, max_
                     protocol_error = False
                     try:
                         worker, startup = _worker(store, adapter, sample, {"suite": "agent", "scenario_id": scene["id"],
-                            "system": SYSTEM, "tools": [SEARCH_TOOL], "max_steps": max_steps,
+                            "system": SYSTEM, "tools": [tool], "max_steps": max_steps,
                             "context_limit": None, "context_counter": "service_managed"}, timeout)
                         row["startup_ms"] = startup
                         with worker:

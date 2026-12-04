@@ -11,6 +11,7 @@ import time
 from urllib.parse import urlparse
 
 from rag.scripts.evaluate_rag_mvp import LexicalIndex
+from rag.scripts.corpus_schema import to_model_evidence, version
 from rag.scripts.prepare_eval import resolve_pointer
 from rag.scripts.local_model_config import API_FIELDS, generation_options
 
@@ -26,10 +27,22 @@ SEARCH_TOOL = {"type": "function", "function": {"name": "search_story",
     "description": "检索冻结剧情语料，返回带来源和片段ID的证据；不保证语义充分。",
     "parameters": {"type": "object", "properties": {"query": {"type": "string"}},
                    "required": ["query"], "additionalProperties": False}}}
+STRUCTURED_SEARCH_TOOL = deepcopy(SEARCH_TOOL)
+STRUCTURED_SEARCH_TOOL['function']['description'] = (
+    "检索冻结剧情语料，返回带来源和片段ID的证据。结构化turns区分speaker、text与kind；"
+    "quality_flags表示待核查限制，不据正文前缀修正归属。证据不保证语义充分。")
+
+
+def search_tool(corpus):
+    """Use structured instructions only for explicitly supplied V2 evidence."""
+    return deepcopy(STRUCTURED_SEARCH_TOOL if any(version(row) == 2 for row in corpus) else SEARCH_TOOL)
 
 
 def freeze_sources(scene, raw_root):
     raw_root = Path(raw_root).resolve()
+    snapshot = scene.get('source_snapshot')
+    if snapshot and str(snapshot).replace('\\', '/').rstrip('/').rsplit('/', 1)[-1] != raw_root.name:
+        raise ValueError('frozen scenario/raw snapshot mismatch')
     rows, cache, seen = [], {}, set()
     for question in scene["reference_material"]:
         for source in question["sources"]:
@@ -190,6 +203,7 @@ class LiveProvider:
                                        "tool_execution": "serial", "max_tool_retries": 0})
         validate_policy(self.policy)
         self.index = corpus if isinstance(corpus, LexicalIndex) else LexicalIndex(corpus)
+        self.search_tool = search_tool(self.index.corpus)
         self.lock = threading.RLock()
         self.histories, self.records, self.violations, self.evidence = {}, [], [], {}
         self.total_models, self.tool_requests = 0, 0
@@ -266,7 +280,7 @@ class LiveProvider:
             turn = self.turn_index
         started = time.perf_counter()
         try:
-            result = self.client.chat(messages, [SEARCH_TOOL], remaining)
+            result = self.client.chat(messages, [self.search_tool], remaining)
             response = {"ok": True, "result": result}
         except Exception as exc:
             response = {"ok": False, "error": {"code": "model_error", "exception_type": type(exc).__name__}}
@@ -316,14 +330,15 @@ class LiveProvider:
                 response = {"ok": False, "error": {"code": error}}
             else:
                 hits = self.index.search(args["query"], self.top_k)
-                response = {"ok": True, "result": {"evidence": hits}}
+                response = {"ok": True, "result": {"evidence": [
+                    to_model_evidence(hit) if version(hit) == 2 else deepcopy(hit) for hit in hits]}}
         except Exception as exc:
             response = {"ok": False, "error": {"code": "tool_exception", "exception_type": type(exc).__name__}}
         with self.lock:
             self.active.remove(cid)
             self.provided[cid] = response
             if response["ok"]:
-                self.evidence.update({hit["id"]: hit for hit in response["result"]["evidence"]})
+                self.evidence.update({hit['id']: hit for hit in hits})
             self.records.append({"provider": "tool", "turn": turn, "call_id": cid,
                                  "elapsed_ms": (time.perf_counter() - started) * 1000, "response": response})
         return response
