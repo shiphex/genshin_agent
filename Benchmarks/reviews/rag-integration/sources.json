@@ -1,0 +1,574 @@
+{
+  "created_on": "2026-12-04",
+  "integration_branch": "integration/rag-research-closeout",
+  "baseline_id": "current-003",
+  "source_heads": {
+    "main": "f8cbecfec30b418e6541f3f90add4d63d59bf3dc",
+    "dev/v0.2": "fa31e4621fbcd97f96fc74cefc53852c328c6b46",
+    "exp/rag-embedding": "8d61bec4d85557a0653bf164773f6f1510988363",
+    "exp/rag-bm25": "b61cdfbd308f357bd91c1a1c8dcffeaf1155b3ff",
+    "exp/rag-embedding-profile": "92bd8213b2a60f8b12310de9b2de40a8c82e06a9",
+    "feat/rag-structured-corpus": "70d53df3e621df4d8f4e6b232dc52bcac32ff09c",
+    "exp/rag-structured-validation": "a34ee88737f11ce618c9668ba1026d6046a2b539",
+    "exp/qwen35-9b-validation": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+    "exp/a06-diagnosis": "387067c915790ebb5f6c21cfd51d481f805b68e8",
+    "review/core-probe": "aa57d987916dac3e9e453d185b8d9695687986d2",
+    "exp/core-self": "2de247252c064a40029b04bdcb9d4f8760a78f39",
+    "exp/core-sdk": "6e3e72f5f61954f154a077bf84b8bf2015c25033",
+    "exp/core-compare": "9892c1d7e5e624c56a1e4329a8d3b063e5d15560"
+  },
+  "history_merge": "exp/rag-embedding",
+  "selective_migration": "exp/qwen35-9b-validation",
+  "runtime_default": "LexicalIndex over catalog current-003; experiments require explicit input/entrypoint",
+  "assets": [
+    {
+      "path": "Benchmarks/experiment-contract.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/experiment-contract.md",
+      "source_sha256": "c212cbd4b2ab83fa7b1ff1410742427b35a5f01804d529b9946233d02b35e582",
+      "bytes": 4968,
+      "integrated_sha256": "c212cbd4b2ab83fa7b1ff1410742427b35a5f01804d529b9946233d02b35e582",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/core-probe-20261028/evidence/reports/core-probe-comparison-r001/comparison.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/evidence/reports/core-probe-comparison-r001/comparison.md",
+      "source_sha256": "b5652077cf7e9c2ee09383f32097aa278cd3ed511b53380b7f812de5b0aeffbf",
+      "bytes": 10321,
+      "integrated_sha256": "b5652077cf7e9c2ee09383f32097aa278cd3ed511b53380b7f812de5b0aeffbf",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/core-probe-20261028/evidence/reports/core-probe-comparison-r002/comparison.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/evidence/reports/core-probe-comparison-r002/comparison.md",
+      "source_sha256": "0010db475d33dd26899c7969eed5e69f97668c116f1bbdcc76b80f6f0749d1f8",
+      "bytes": 8949,
+      "integrated_sha256": "0010db475d33dd26899c7969eed5e69f97668c116f1bbdcc76b80f6f0749d1f8",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/core-probe-20261028/evidence/reports/core-probe-comparison-r002/independent-core-review.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/evidence/reports/core-probe-comparison-r002/independent-core-review.md",
+      "source_sha256": "7544c1e2dc08e2b4ccc5434b3002b9cc44e81c94f7af27bd31c52ed44e42941d",
+      "bytes": 18852,
+      "integrated_sha256": "7544c1e2dc08e2b4ccc5434b3002b9cc44e81c94f7af27bd31c52ed44e42941d",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/core-probe-20261028/evidence/reports/core-probe-comparison-r002/independent-story-review.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/evidence/reports/core-probe-comparison-r002/independent-story-review.md",
+      "source_sha256": "f8cfaa200096011f354148e739ff471f02e902e33778cd74a3d0acf27d3f8c5a",
+      "bytes": 7529,
+      "integrated_sha256": "f8cfaa200096011f354148e739ff471f02e902e33778cd74a3d0acf27d3f8c5a",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/core-probe-20261028/inputs/adapters.json",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/inputs/adapters.json",
+      "source_sha256": "aac43267c5f940326ab4abb65637a3fd96048f888c98f7dc6f1b78ad329d87e9",
+      "bytes": 6378,
+      "integrated_sha256": "aac43267c5f940326ab4abb65637a3fd96048f888c98f7dc6f1b78ad329d87e9",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/core-probe-20261028/inputs/story-api.json",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/inputs/story-api.json",
+      "source_sha256": "5e75d3430fc868ab2db5f2656c4ff32b0f577c4a93db2ce7ee4b579aa8d1e0a2",
+      "bytes": 225,
+      "integrated_sha256": "5e75d3430fc868ab2db5f2656c4ff32b0f577c4a93db2ce7ee4b579aa8d1e0a2",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/core-probe-20261028/scripts/analyze_results.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/scripts/analyze_results.py",
+      "source_sha256": "3a53d008a4ddb8c4715e885aa2b0ee87a7ee901be19fc0ede0a026598d6b15a6",
+      "bytes": 2585,
+      "integrated_sha256": "cdf8718eba6b8e1b3cd08d681bf90335090831e7ebff46e97cee87bdc9e545fa",
+      "copied_byte_identically": false
+    },
+    {
+      "path": "Benchmarks/reviews/core-probe-20261028/scripts/analyze_story.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/scripts/analyze_story.py",
+      "source_sha256": "32dbb1c3b202899890f3e7ee71556d9ad9aacca6564a7fcfcbd423e33391091a",
+      "bytes": 3515,
+      "integrated_sha256": "1de9cb565736bae3b45a0e3ea3799ee25164630c74e9a8af331562e7753ad3fb",
+      "copied_byte_identically": false
+    },
+    {
+      "path": "Benchmarks/reviews/core-probe-20261028/scripts/audit_citation_format.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/scripts/audit_citation_format.py",
+      "source_sha256": "1ec9e66066d1f42decb100aadf614ead8c8de65d57ef8ab7304b93e15ecf22ec",
+      "bytes": 2072,
+      "integrated_sha256": "f6c4d663b2971a91a3f9d2ee6533b3f93925d78fe7e2326b1f2f0c695c9f338a",
+      "copied_byte_identically": false
+    },
+    {
+      "path": "probes/README.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/README.md",
+      "source_sha256": "9ed35653968d643e68e00bb55d4809ac7cbec06ca640d7d875810ec348eb8a02",
+      "bytes": 717,
+      "integrated_sha256": "6bbc2978ff7558703f51ebfe9902dda69e2c4118530250214e99740c0b9bffb2",
+      "copied_byte_identically": false
+    },
+    {
+      "path": "probes/a06_diagnosis/README.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/README.md",
+      "source_sha256": "8185bfc8e7f810a9d1f13f4b8dabc8e00c64f8e3820e00fb090f939c6bdad8b2",
+      "bytes": 7551,
+      "integrated_sha256": "8185bfc8e7f810a9d1f13f4b8dabc8e00c64f8e3820e00fb090f939c6bdad8b2",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/__init__.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/__init__.py",
+      "source_sha256": "aae0fac6d5bc7ea58743122d9e0352376ce84579c8044ae7457413818adbbeff",
+      "bytes": 77,
+      "integrated_sha256": "aae0fac6d5bc7ea58743122d9e0352376ce84579c8044ae7457413818adbbeff",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/__main__.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/__main__.py",
+      "source_sha256": "fc3cd57f65e0323e68ba4910d21774b925f47a545ba0d4a1b287706a09a531ad",
+      "bytes": 3355,
+      "integrated_sha256": "fc3cd57f65e0323e68ba4910d21774b925f47a545ba0d4a1b287706a09a531ad",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/api.json",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/api.json",
+      "source_sha256": "5bd27ce9437d63190504f9a2c21c2fac4bddc510f77d9359fe646e78b00dfbcb",
+      "bytes": 242,
+      "integrated_sha256": "5bd27ce9437d63190504f9a2c21c2fac4bddc510f77d9359fe646e78b00dfbcb",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/controls.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/controls.py",
+      "source_sha256": "7202f68b94156b498d22fcc21b6b0bf981527da36a4d5e1fa50d7c87e47b8796",
+      "bytes": 3742,
+      "integrated_sha256": "7202f68b94156b498d22fcc21b6b0bf981527da36a4d5e1fa50d7c87e47b8796",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/environment.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/environment.py",
+      "source_sha256": "8508f0a2f6d73b285f141b684337dc664324869db3b48ab520b0229620aa4e8c",
+      "bytes": 9655,
+      "integrated_sha256": "8508f0a2f6d73b285f141b684337dc664324869db3b48ab520b0229620aa4e8c",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/evidence.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/evidence.py",
+      "source_sha256": "6efc5fcbdf36c457f0f5674ea9929401537db67c60d8dbe97d9dfaeb2f2eb294",
+      "bytes": 3915,
+      "integrated_sha256": "6efc5fcbdf36c457f0f5674ea9929401537db67c60d8dbe97d9dfaeb2f2eb294",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/history_worker.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/history_worker.py",
+      "source_sha256": "88aa333524645379e466eb72da19a71e5423e2260056cb5cd680f3f0afb03c99",
+      "bytes": 1298,
+      "integrated_sha256": "88aa333524645379e466eb72da19a71e5423e2260056cb5cd680f3f0afb03c99",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/inputs.json",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/inputs.json",
+      "source_sha256": "a1d8fb22d114362db9a24aa24101b1ef02ea1cb73e07d9e1074ce8ab93136f08",
+      "bytes": 490,
+      "integrated_sha256": "a1d8fb22d114362db9a24aa24101b1ef02ea1cb73e07d9e1074ce8ab93136f08",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/runner.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/runner.py",
+      "source_sha256": "76b942f809b1d4930b4e0e498f24b4d29c05b1ce199d6ef80be4027f4fb60ec3",
+      "bytes": 8039,
+      "integrated_sha256": "76b942f809b1d4930b4e0e498f24b4d29c05b1ce199d6ef80be4027f4fb60ec3",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/stages.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/stages.py",
+      "source_sha256": "9656d8ae0982edba4508236bc8776263fdc832ce67ab7ab00f050b6d618594fb",
+      "bytes": 18917,
+      "integrated_sha256": "9656d8ae0982edba4508236bc8776263fdc832ce67ab7ab00f050b6d618594fb",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/a06_diagnosis/tests/test_diagnosis.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/a06_diagnosis/tests/test_diagnosis.py",
+      "source_sha256": "6b4b7e1f72471c691b87e502df3450202670edb829adf31566ec12adafc87ff7",
+      "bytes": 24343,
+      "integrated_sha256": "6b4b7e1f72471c691b87e502df3450202670edb829adf31566ec12adafc87ff7",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/core_sdk/README.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/core_sdk/README.md",
+      "source_sha256": "b7593888c3e549f70f531b4b29a568f511fd35e85a999b5a9772e4bb54bf6af3",
+      "bytes": 8451,
+      "integrated_sha256": "b7593888c3e549f70f531b4b29a568f511fd35e85a999b5a9772e4bb54bf6af3",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/core_sdk/adapters.json",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/core_sdk/adapters.json",
+      "source_sha256": "4bc68421da235abd3c0707f93b745327939eee54ab7e67a07cdcb20ed6cf5982",
+      "bytes": 4447,
+      "integrated_sha256": "4bc68421da235abd3c0707f93b745327939eee54ab7e67a07cdcb20ed6cf5982",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/core_sdk/agent.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/core_sdk/agent.py",
+      "source_sha256": "0257c43793cccc7b7785235e81249c1ca897dd0dc75f8e156d83ae08a2fd81fc",
+      "bytes": 8587,
+      "integrated_sha256": "0257c43793cccc7b7785235e81249c1ca897dd0dc75f8e156d83ae08a2fd81fc",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/core_sdk/tests/test_bridge.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/core_sdk/tests/test_bridge.py",
+      "source_sha256": "635aa18a055c3753572b3f2a1e086935128693d213d02d5cafc898dc58816111",
+      "bytes": 7054,
+      "integrated_sha256": "635aa18a055c3753572b3f2a1e086935128693d213d02d5cafc898dc58816111",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/core_sdk/worker.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/core_sdk/worker.py",
+      "source_sha256": "fe46c17ded22ea55037bf128158f55931c0f0726a2b0a2e1dcc49ac21132982f",
+      "bytes": 3055,
+      "integrated_sha256": "fe46c17ded22ea55037bf128158f55931c0f0726a2b0a2e1dcc49ac21132982f",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/core_self/README.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/core_self/README.md",
+      "source_sha256": "4679574dea4ca3945d7da88988764abb515324c58edd078d1de6413b5bccd9b9",
+      "bytes": 7165,
+      "integrated_sha256": "4679574dea4ca3945d7da88988764abb515324c58edd078d1de6413b5bccd9b9",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/core_self/adapters.json",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/core_self/adapters.json",
+      "source_sha256": "3255b715ce6635f19f566ab9c8853fb2c15416020d38ec63098ae887c4d00ba9",
+      "bytes": 810,
+      "integrated_sha256": "3255b715ce6635f19f566ab9c8853fb2c15416020d38ec63098ae887c4d00ba9",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/core_self/tests/test_bridge.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/core_self/tests/test_bridge.py",
+      "source_sha256": "e01a5d5ee1ce9ee7cecd5088e9f39bef61baa2ba8213d4646dcc8b7c2cc621af",
+      "bytes": 6345,
+      "integrated_sha256": "e01a5d5ee1ce9ee7cecd5088e9f39bef61baa2ba8213d4646dcc8b7c2cc621af",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/core_self/worker.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/core_self/worker.py",
+      "source_sha256": "8a44e5fcee9fe75fa531cae10aab24baa8872da1b7e8d7c0703514087a6ba865",
+      "bytes": 8631,
+      "integrated_sha256": "8a44e5fcee9fe75fa531cae10aab24baa8872da1b7e8d7c0703514087a6ba865",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/README.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/README.md",
+      "source_sha256": "911da5522fad68594686c457aebbf476f51e030a0cf8d835ce70dce59e5eff9b",
+      "bytes": 5698,
+      "integrated_sha256": "911da5522fad68594686c457aebbf476f51e030a0cf8d835ce70dce59e5eff9b",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/__init__.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/__init__.py",
+      "source_sha256": "eac6019a4874fe8a6a835fcae0872c68edb2a244c4df9a07dbb11c6568df1507",
+      "bytes": 81,
+      "integrated_sha256": "eac6019a4874fe8a6a835fcae0872c68edb2a244c4df9a07dbb11c6568df1507",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/__main__.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/__main__.py",
+      "source_sha256": "aa7caaa0b64d84eb9d6c7d592df1912e877779af21220b2d38760117654325e9",
+      "bytes": 3514,
+      "integrated_sha256": "aa7caaa0b64d84eb9d6c7d592df1912e877779af21220b2d38760117654325e9",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/artifacts.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/artifacts.py",
+      "source_sha256": "7999316b3a592df33a9e8485ed39ed7d5aab79e385bcbe09625b4acecaa26f67",
+      "bytes": 3169,
+      "integrated_sha256": "7999316b3a592df33a9e8485ed39ed7d5aab79e385bcbe09625b4acecaa26f67",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/evidence.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/evidence.py",
+      "source_sha256": "7856fd538ee8c50bcec06489b6ac3669f19fd46f1a568c4ee216d927145fbd84",
+      "bytes": 3244,
+      "integrated_sha256": "7856fd538ee8c50bcec06489b6ac3669f19fd46f1a568c4ee216d927145fbd84",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/preparation.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/preparation.py",
+      "source_sha256": "89814a62afade6ad2d12e10d7f34043d689156caf02bef750703de92833f0553",
+      "bytes": 8067,
+      "integrated_sha256": "f7a736cf8c1bed5b2d09014b4601c2ce5abb1f93837394d8e39a7421c9d40c72",
+      "copied_byte_identically": false
+    },
+    {
+      "path": "probes/structured_rag_validation/reporting.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/reporting.py",
+      "source_sha256": "f00ab39956a934dc1e0a505a915f59805ebc900c8128941d26ed66c21dd36245",
+      "bytes": 18378,
+      "integrated_sha256": "f00ab39956a934dc1e0a505a915f59805ebc900c8128941d26ed66c21dd36245",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/runtime.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/runtime.py",
+      "source_sha256": "dab36c6c57b68fc9f98945e3292e534b81ac65410e995cb0305015342e893d67",
+      "bytes": 6520,
+      "integrated_sha256": "a479de046675b47e6725ebbcb14413065dc4386ff62dc9a906a62a11e5b35775",
+      "copied_byte_identically": false
+    },
+    {
+      "path": "probes/structured_rag_validation/service.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/service.py",
+      "source_sha256": "8b86f22f015df764c5ad88285c54a9204dde03009c7c69d0e197958e91ea23dd",
+      "bytes": 6596,
+      "integrated_sha256": "8b86f22f015df764c5ad88285c54a9204dde03009c7c69d0e197958e91ea23dd",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/stages.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/stages.py",
+      "source_sha256": "3cc6134a4bbb574cf977930ab461fbbd78eace7a73baf7bd435a2dad49a5fc7a",
+      "bytes": 12587,
+      "integrated_sha256": "c0a0a853d726ccca8480231de6d9ff89f5e66eb73520222b02f31ca22f1df5ba",
+      "copied_byte_identically": false
+    },
+    {
+      "path": "probes/structured_rag_validation/tests/test_preparation.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/tests/test_preparation.py",
+      "source_sha256": "440f6c5f89380b9887faae0604fe48caa1b7ac9d8452ae38bdcd7bce4917a4ce",
+      "bytes": 4572,
+      "integrated_sha256": "440f6c5f89380b9887faae0604fe48caa1b7ac9d8452ae38bdcd7bce4917a4ce",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/tests/test_reporting.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/tests/test_reporting.py",
+      "source_sha256": "86bd6d06d07e67787cbfd2b734ef9269fbd805900aa697ecea961eeecd439dcb",
+      "bytes": 5023,
+      "integrated_sha256": "86bd6d06d07e67787cbfd2b734ef9269fbd805900aa697ecea961eeecd439dcb",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/tests/test_runtime.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/tests/test_runtime.py",
+      "source_sha256": "178a278be266c75d373911166ae6023537076923581fb64fd246d30c5f9c263a",
+      "bytes": 8580,
+      "integrated_sha256": "178a278be266c75d373911166ae6023537076923581fb64fd246d30c5f9c263a",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/tests/test_stages.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/tests/test_stages.py",
+      "source_sha256": "41f80f9d210f228ae60cfae794a588dc3dca02d0fe13e1a016224974766f5a9a",
+      "bytes": 2044,
+      "integrated_sha256": "41f80f9d210f228ae60cfae794a588dc3dca02d0fe13e1a016224974766f5a9a",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/tests/test_validation.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/tests/test_validation.py",
+      "source_sha256": "4e0e03848b6cbb98fc7a9f5070e6fb5dbc3bdf3851860e779d2ec4aafd550fbb",
+      "bytes": 6161,
+      "integrated_sha256": "4e0e03848b6cbb98fc7a9f5070e6fb5dbc3bdf3851860e779d2ec4aafd550fbb",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "probes/structured_rag_validation/validation.py",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "probes/structured_rag_validation/validation.py",
+      "source_sha256": "14722d09b0b73d424c676f1bbf76e24064bc627dadf47a9784f8d7902e4edf15",
+      "bytes": 2216,
+      "integrated_sha256": "14722d09b0b73d424c676f1bbf76e24064bc627dadf47a9784f8d7902e4edf15",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/rag-integration/structured-4b.md",
+      "local_source": ".cache/worktrees/rag-structured-validation/Benchmarks/outputs/agent_story/structured_rag_validation/r001/report-r001/report.md",
+      "source_sha256": "154323a0bad98e4639b31bd4ab50000dede33cac5284e2623ffc8b5191adc453",
+      "bytes": 5176,
+      "integrated_sha256": "154323a0bad98e4639b31bd4ab50000dede33cac5284e2623ffc8b5191adc453",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/rag-integration/structured-9b.md",
+      "local_source": ".cache/worktrees/qwen35-9b-validation/Benchmarks/outputs/agent_story/structured_rag_validation/9b-r001/report-r001/report.md",
+      "source_sha256": "a1cb81d9ecb6b81333a8d00a9edcb9c1175f0d4d1be1e35c42aff29c7e5bfa9b",
+      "bytes": 2305,
+      "integrated_sha256": "a1cb81d9ecb6b81333a8d00a9edcb9c1175f0d4d1be1e35c42aff29c7e5bfa9b",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/rag-integration/4b-9b-comparison.md",
+      "local_source": ".cache/worktrees/qwen35-9b-validation/Benchmarks/outputs/agent_story/structured_rag_validation/9b-r001/model-comparison-r001/comparison.md",
+      "source_sha256": "1273e016f75847a6f15459f59172fdde506b2cc26c069322ab5fafb859a2be60",
+      "bytes": 1603,
+      "integrated_sha256": "1273e016f75847a6f15459f59172fdde506b2cc26c069322ab5fafb859a2be60",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/rag-integration/9b-overview.md",
+      "local_source": ".cache/worktrees/qwen35-9b-validation/Benchmarks/outputs/agent_story/structured_rag_validation/9b-r001/overview.md",
+      "source_sha256": "6439a9f01db4f01f9d39009306a2c0a6067f2dc2e42f3789ca4181f44897c7bf",
+      "bytes": 3491,
+      "integrated_sha256": "6439a9f01db4f01f9d39009306a2c0a6067f2dc2e42f3789ca4181f44897c7bf",
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/rag-integration/9b-review-regression.md",
+      "local_source": ".cache/worktrees/qwen35-9b-validation/Benchmarks/outputs/agent_story/structured_rag_validation/9b-r001/model-review-regression.md",
+      "source_sha256": "25c6e18265d8abdd5447883a14ca588bd70f8c35c713a86e4513c563a4b83463",
+      "bytes": 5714,
+      "integrated_sha256": "25c6e18265d8abdd5447883a14ca588bd70f8c35c713a86e4513c563a4b83463",
+      "copied_byte_identically": true
+    },
+    {
+      "path": ".agents/notes/implemented/2026-10-28-core-probe-review-publication.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": ".agents/notes/implemented/2026-10-28-core-probe-review-publication.md",
+      "source_sha256": "344f221cbf39eedbb73f8291666e4d7ca090e5872f5ab3f26fd2455fe6854256",
+      "integrated_sha256": "344f221cbf39eedbb73f8291666e4d7ca090e5872f5ab3f26fd2455fe6854256",
+      "bytes": 3557,
+      "copied_byte_identically": true
+    },
+    {
+      "path": ".agents/notes/implemented/2026-11-09-structured-rag-validation.md",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": ".agents/notes/implemented/2026-11-09-structured-rag-validation.md",
+      "source_sha256": "8f3ce9565b0b207599d8c132bafa6049f23d877df1407d6e812e89606e1b1820",
+      "integrated_sha256": "8f3ce9565b0b207599d8c132bafa6049f23d877df1407d6e812e89606e1b1820",
+      "bytes": 2048,
+      "copied_byte_identically": true
+    },
+    {
+      "path": "Benchmarks/reviews/core-probe-20261028/verification.json",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/verification.json",
+      "source_sha256": "5bae0e9ccf6506380c23b46db78540c737bed5314345fe0349595172645fcaf4",
+      "integrated_sha256": "5bae0e9ccf6506380c23b46db78540c737bed5314345fe0349595172645fcaf4",
+      "bytes": 5584,
+      "copied_byte_identically": true
+    }
+  ],
+  "external_artifacts": [
+    {
+      "identity": "4B structured validation r001",
+      "local_path": ".cache/worktrees/rag-structured-validation/Benchmarks/outputs/agent_story/structured_rag_validation/r001",
+      "execution_commit": "0ec0c09",
+      "requires_independent_backup": true
+    },
+    {
+      "identity": "9B structured validation 9b-r001",
+      "local_path": ".cache/worktrees/qwen35-9b-validation/Benchmarks/outputs/agent_story/structured_rag_validation/9b-r001",
+      "source_commit": "29da23a6c18ba14f799c2f59981845bf5aa9c90d",
+      "requires_independent_backup": true
+    },
+    {
+      "identity": "Core complete review evidence",
+      "source_commit": "aa57d987916dac3e9e453d185b8d9695687986d2",
+      "source_path": "Benchmarks/reviews/core-probe-20261028/evidence",
+      "git_recoverable_from_original_branch": true
+    },
+    {
+      "identity": "RAG derived corpora, migration inputs, vectors, rankings and answers",
+      "local_path": "rag/data/outputs",
+      "reproduction_docs": [
+        "rag/docs/bm25.md",
+        "rag/docs/embedding.md",
+        "rag/docs/structured_corpus.md"
+      ],
+      "requires_independent_backup": true
+    }
+  ],
+  "excluded": [
+    "complete Core review package/results/manifests/logs",
+    "model weights",
+    "private settings",
+    "raw snapshots",
+    "vectors",
+    "complete model answers and semantic-review originals"
+  ],
+  "release_status": "local_integration_only; dev/main/PR/release untouched",
+  "integration_adjustments": {
+    "probes/README.md": "current integration navigation",
+    "probes/structured_rag_validation": "explicit V2 tool instructions; historical executions remain archived",
+    "Benchmarks/reviews/core-probe-20261028/scripts": "explicit external evidence input, original calculations unchanged"
+  },
+  "generated_assets": [
+    {
+      "path": "Benchmarks/reviews/rag-integration/scripts/compare_baseline.py",
+      "sha256": "11eaeb95b770c33b400e16fabf9032946e53b85751056abf5d7708be457c8010"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ description: "按被测任务导航各类benchmark、共享组件与统一执行
 ---
 # Benchmarks
 
-本目录按被测任务分类。统一入口 `python -m Benchmarks` 只解析、分派和组合报告；各分类维护自己的场景、判定、命令与测试。当前是agent core Spike评测框架，没有候选core实现。
+本目录按被测任务分类。统一入口 `python -m Benchmarks` 只解析、分派和组合报告；各分类维护自己的场景、判定、命令与测试。Core候选和受控验证位于独立probes，不作为生产Core选型。
 
 | 入口 | 内容 |
 | --- | --- |
@@ -12,6 +12,7 @@ description: "按被测任务导航各类benchmark、共享组件与统一执行
 | [agent_story](agent_story/README.md) | 16个剧情场景、Qwen／RAG接入与AI／人工评审；`agent`／`preflight`／`review` |
 | [support](support/README.md) | 面向所有分类的共享协议、产物、资源测量和测试辅助 |
 | [开发规则](AGENTS.md)、[当前状态](context.md) | 分类边界、结果保护、最近验证与未测范围 |
+| [研究集成](reviews/rag-integration/README.md)、[Core研究](reviews/core-probe-20261028/README.md) | 保留的实验、结论、来源及复现入口 |
 
 Python环境统一由[项目开发说明](../docs/development.md#python环境)维护。在仓库根目录运行离线检查：
 

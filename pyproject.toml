@@ -10,6 +10,7 @@ bm25 = [
     "jieba==0.42.1",
 ]
 hf = ["datasets==5.1.0"]
+core-sdk = ["langchain==1.4.7"]
 embedding = ["transformers>=5,<6", "huggingface-hub>=1.31,<2", "torch>=2.6,<3", "numpy>=2,<3", "threadpoolctl>=3,<4"]
 
 [tool.uv]

@@ -4,6 +4,8 @@
 .venv/
 __pycache__/
 *.py[cod]
+# Probe endpoint and machine overrides are private, like RAG overrides.
+/probes/**/*.local.json
 
 # RAG is opt-in; data and generated outputs never enter Git.
 /rag/*

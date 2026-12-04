@@ -6,7 +6,7 @@ description: "记录RAG基线、检索探针和待确认的证据与评测范围
 
 ## 摘要
 
-更新：2026-12-03。exp/rag-embedding完成256 token的E3与512 token的E2对照。E3提高Top5宏覆盖5.32个百分点，冻结门槛及13题AI抽查支持方案一，仅进入后续独立LLM回答验证；BM25总体领先，默认current-003不变。[探针结果](docs/embedding-results.md)，[catalog](catalog.json)
+更新：2026-12-04。研究成果已进入本地集成分支，默认current-003和LexicalIndex保持不变。V2构建只产生独立候选，BM25／Embedding不接默认链路；旧格式提示和完整命中已隔离保留。[研究集成](../Benchmarks/reviews/rag-integration/README.md)
 
 ## 目录
 
@@ -23,14 +23,8 @@ HF结构化V2在11-10的登记为公开全量加载通过、Viewer待完成；�
 
 ## 最近验证
 
-E3构建r010生成42,641向量，复用15,286行、编码27,355行。r011复用r003的A／E2排名、查询向量及r009分类；Top5的A／E2／E3宏Coverage为76.18%／60.30%／65.62%，Hit为98／82／84题。E3因果／综合有收益，名称对白／事实退化；配对95%区间跨0，不能称统计显著。[细粒度定义](docs/embedding-granularity.md)
+本轮基线、开发线请求／排名对照及离线测试见[交付记录](../Benchmarks/reviews/rag-integration/delivery.md)，与历史语义初审分开登记。
 
-固定规则去重后选13题，AI抽查确认027、058、072补入论据，109部分改善仍缺造物；014、063退化，086降为Wiki来源。026已有等价证据，047仅错误段落位置下降。抽查非独立盲审或用户验收，未测完整回答。E3向量增46.35%，P95增5.12%，查询前USS增67.11MiB，均在研究预算内；复用耗时非从零耗时。[完整报告r018](data/outputs/embedding/r018/report.md)
+E3相对E2的Top5宏覆盖提高5.32个百分点，但BM25仍领先，名称对白／事实存在退化，配对95%区间跨0；未做完整回答验证。[Embedding结果](docs/embedding-results.md)保留性能、原文核对与原报告。E3后续研究不作为本次集成条件。
 
-r013核对14份基线、历史运行、原文复原、token及复用行通过；r012是tuple／JSON list直接比较误报，规范化后通过，非检索变化。RAG全套运行239项（1项可选依赖跳过），granularity模块14项通过。[审计](data/outputs/embedding/r013/audit.json)
-
-原探针E2恢复部分长块尾部，H仍丢直接原文。E2 INT8少约75%向量及附属文件，NumPy纯搜索P50由2.33增至6.79ms，参考保留FP32。[r006](data/outputs/embedding/r006/report.md)保留原验证，[r009](data/outputs/embedding/r009/report.md)保留多K、分类及11例AI核对。两题各缺一处标注，非整题无证据；语义及用户验收不继承。
-
-[Embedding统计r001](data/outputs/embedding_profile/r001/report.md)中V2索引文本含特殊token后24.60%超过512，历史增长缺快照。真实游戏、并行9B与GGUF尚待验证。[实验定义](docs/embedding.md)
-
-[BM25结果](docs/bm25-results.md)保留110题检索、12题回答对照与五题A/B及Oracle。五题收尾未显示领域词表稳定回答优势，词表／参数调优已停止。054姓名断词、097取证范围与部分参考细节的必要性未决。授权6份报告随Git，完整回答和运行附件留在本地outputs。
+[BM25结果](docs/bm25-results.md)保留110题检索、12题回答及五题A/B和Oracle收尾；领域词表未显示稳定回答优势，054断词、097取证范围等未决不修改题库迁就实现。授权报告随Git，完整回答和运行附件继续本地保留。

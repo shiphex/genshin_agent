@@ -2,3 +2,15 @@
 rag/reports/** text eol=lf
 # Preserve frozen report bytes and recognize their original CRLF line endings.
 rag/data/outputs/bm25/r*/report.md -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Retained executed probe sources and historical research reports keep source bytes.
+probes/** -text whitespace=cr-at-eol
+Benchmarks/experiment-contract.md -text whitespace=cr-at-eol
+Benchmarks/reviews/core-probe-20261028/evidence/** -text whitespace=cr-at-eol
+Benchmarks/reviews/rag-integration/*.md -text whitespace=cr-at-eol
+Benchmarks/reviews/core-probe-20261028/scripts/*.py text eol=lf
+Benchmarks/reviews/core-probe-20261028/inputs/*.json -text whitespace=cr-at-eol
+Benchmarks/reviews/core-probe-20261028/verification.json -text whitespace=cr-at-eol
+Benchmarks/reviews/rag-integration/*.json text eol=lf
+Benchmarks/reviews/rag-integration/scripts/*.py text eol=lf
+.agents/notes/implemented/2026-10-28-core-probe-review-publication.md text eol=lf
+.agents/notes/implemented/2026-11-09-structured-rag-validation.md text eol=lf

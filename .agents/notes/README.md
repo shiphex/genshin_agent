@@ -28,6 +28,10 @@ Agent Note 保存实现和普通文档不能充分解释的重要决策原因、
 
 ## 当前记录
 
+- [研究成果集成](implemented/2026-12-04-rag-research-integration.md)：保留实验、隔离默认行为及手动发布。
+- [结构化验证](implemented/2026-11-09-structured-rag-validation.md)：受控实验与执行封存。
+- [Core原评审发布](implemented/2026-10-28-core-probe-review-publication.md)：原快照范围及限制。
+
 - [Embedding细粒度切块](implemented/2026-12-03-embedding-granularity.md)：固定E3判据、实际论据增退及资源成本。
 - [RAG Embedding检索探针](implemented/2026-12-02-rag-embedding-probe.md)记录参考编码、父块检索、融合和量化对照。
 - [回答评价分项与报告发布](implemented/2026-12-01-answer-review-dimensions.md)：事实核对、覆盖与证据附注、完成状态及本轮报告白名单。

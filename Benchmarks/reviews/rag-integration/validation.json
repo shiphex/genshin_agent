@@ -1,0 +1,215 @@
+{
+  "date": "2026-12-04",
+  "platform": "win32",
+  "python": "3.11.7 | packaged by Anaconda, Inc. | (main, Dec 15 2023, 18:05:47) [MSC v.1916 64 bit (AMD64)]",
+  "unit_tests": [
+    {
+      "suite": "project",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 16,
+      "skipped": 0,
+      "log": ".cache/research-integration/project-final.log"
+    },
+    {
+      "suite": "rag",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rag/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 239,
+      "skipped": 1,
+      "log": ".cache/research-integration/tests-r001/rag.log"
+    },
+    {
+      "suite": "benchmarks",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "Benchmarks",
+        "-t",
+        ".",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 89,
+      "skipped": 0,
+      "log": ".cache/research-integration/tests-r001/benchmarks.log"
+    },
+    {
+      "suite": "core-self",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "probes/core_self/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 5,
+      "skipped": 0,
+      "log": ".cache/research-integration/tests-r001/core-self.log"
+    },
+    {
+      "suite": "core-sdk",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "probes/core_sdk/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 6,
+      "skipped": 0,
+      "log": ".cache/research-integration/tests-r001/core-sdk.log"
+    },
+    {
+      "suite": "a06",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "probes/a06_diagnosis/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 26,
+      "skipped": 0,
+      "log": ".cache/research-integration/tests-r001/a06.log"
+    },
+    {
+      "suite": "structured",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "probes/structured_rag_validation/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 30,
+      "skipped": 0,
+      "log": ".cache/research-integration/tests-r001/structured.log"
+    }
+  ],
+  "total_tests": 411,
+  "skipped": 1,
+  "skip_reason": "HF datasets optional group not installed; no HF export code changed during integration",
+  "catalog": {
+    "baseline_id": "current-003",
+    "verified_files": 14
+  },
+  "baseline_comparison": {
+    "baseline_commit": "fa31e4621fbcd97f96fc74cefc53852c328c6b46",
+    "corpus_rows": 22822,
+    "questions": 110,
+    "smoke_questions": 3,
+    "rankings_equal": true,
+    "rag_messages_equal": true,
+    "http_payloads_equal": true,
+    "tool_evidence_equal": true,
+    "experimental_imports": []
+  },
+  "core_analysis_matches_original": {
+    "analysis.json": true,
+    "citation-format-audit.json": true,
+    "execution-analysis.json": true
+  },
+  "comparison_failure_cases": {
+    "raw-output": true,
+    "existing-output": true
+  },
+  "source_assets": 56,
+  "source_assets_adjusted": [
+    "Benchmarks/reviews/core-probe-20261028/scripts/analyze_results.py",
+    "Benchmarks/reviews/core-probe-20261028/scripts/analyze_story.py",
+    "Benchmarks/reviews/core-probe-20261028/scripts/audit_citation_format.py",
+    "probes/README.md",
+    "probes/structured_rag_validation/preparation.py",
+    "probes/structured_rag_validation/runtime.py",
+    "probes/structured_rag_validation/stages.py"
+  ],
+  "source_refs_unchanged": {
+    "main": true,
+    "dev/v0.2": true,
+    "exp/rag-embedding": true,
+    "exp/rag-bm25": true,
+    "exp/rag-embedding-profile": true,
+    "feat/rag-structured-corpus": true,
+    "exp/rag-structured-validation": true,
+    "exp/qwen35-9b-validation": true,
+    "exp/a06-diagnosis": true,
+    "review/core-probe": true,
+    "exp/core-self": true,
+    "exp/core-sdk": true,
+    "exp/core-compare": true
+  },
+  "not_executed": [
+    "real model calls",
+    "new performance experiments",
+    "Linux tests",
+    "remote CI",
+    "independent review of final dev",
+    "push",
+    "PR creation/merge",
+    "main/dev merge",
+    "release/tag"
+  ],
+  "documentation_check": {
+    "exit_code": 0,
+    "markdown_sources": 89,
+    "link_errors": 0,
+    "frozen_sources": 4,
+    "log": ".cache/research-integration/doc-sync-final.log"
+  },
+  "staged_checks": {
+    "staged_files": 88,
+    "imported_asset_hashes": 56,
+    "generated_tool_hashes": 1,
+    "credential_pattern_scan": "passed",
+    "ignored_attachment_and_private_config_probes": 4,
+    "source_branch_heads_unchanged": true,
+    "staged_diff_check": "passed"
+  },
+  "optional_dependency_versions": {
+    "psutil": "7.2.2",
+    "jieba": "0.42.1",
+    "numpy": "2.4.6",
+    "torch": "2.15.0+cpu",
+    "langchain": "1.4.7",
+    "langchain-core": "1.7.0"
+  }
+}

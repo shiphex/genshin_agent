@@ -6,7 +6,7 @@ description: "记录项目当前阶段、模块入口及后续工作边界。"
 
 ## 摘要
 
-更新：2026-12-02。项目目标是以主角／派蒙身份参与剧情讨论的agent。生产core、角色对话、界面、玩家进度与防剧透尚未实现。当前exp/rag-embedding分支在BM25探针基础上比较向量检索、父块切分与融合。默认语料、110题、20题核验与三题Smoke沿用既有基线。
+更新：2026-12-04。项目目标是以主角／派蒙身份参与剧情讨论的agent。当前integration/rag-research-closeout整合RAG研究、Benchmark及关联探针，默认语料、检索与题库沿用既有基线。生产core、角色对话、界面、玩家进度与防剧透尚未实现；dev、main、PR和Release由用户手动操作。
 
 ## 目录
 
@@ -16,6 +16,7 @@ description: "记录项目当前阶段、模块入口及后续工作边界。"
 ## 当前入口
 
 - [Benchmarks分类索引](Benchmarks/README.md)、[模块context](Benchmarks/context.md)：按任务分类的Core与剧情评测、共享support及根uv环境。
+- [研究集成](Benchmarks/reviews/rag-integration/README.md)：成果分类、固定来源、负面结论和复现入口。
 - [RAG说明](rag/README.md)、[模块context](rag/context.md)：操作、当前问题和最近验证。
 - [Embedding检索探针](rag/docs/embedding.md)、[BM25技术探针](rag/docs/bm25.md)：独立的向量／融合与词面检索对照。
 - [catalog](rag/catalog.json)、[基线规则](rag/docs/data.md)：当前资源、来源与新输出。

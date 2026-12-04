@@ -52,7 +52,7 @@ uv run --locked --python 3.11 python -B rag/scripts/prepare_rag_mvp.py --source-
 
 ## 模型证据
 
-search_story仍接收query，保留ok/result/evidence和原失败外层。统一to_model_evidence供provider和独立make_messages使用；新证据返回ID、标题、知识类型、上下文、结构化正文及定位，保留质量提示，省去重复text、score、文件哈希及部分审计字段。完整命中留在本地；引用合法性不替代语义支持。
+search_story仍接收query，保留ok/result/evidence和原失败外层。显式V2输入通过to_model_evidence返回ID、标题、知识类型、上下文、结构化正文及定位，保留质量提示，省去重复text、score、文件哈希及部分审计字段；旧格式工具结果仍发送完整命中和score。结构化系统提示及工具说明仅用于V2输入，默认旧语料保留开发线请求行为。完整命中留在本地；引用合法性不替代语义支持。
 
 两版来源访问器供报告和覆盖计算复用。已知题库／语料快照不一致时拒绝执行；冻结Benchmark场景仍绑定旧题库及快照，不与新原料直接组合。
 

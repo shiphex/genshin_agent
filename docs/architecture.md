@@ -33,7 +33,7 @@ RAG 评测通过配置连接已部署的 chat-completions 服务，不自动下�
 
 共享冻结快照 → 剧情提取、过滤与切块 → 本地带来源语料 → 词面检索 → 证据和问题组成模型输入 → 回答与调用记录 → 独立语义核验。
 
-新构建使用[结构化V2](../rag/docs/structured_corpus.md)：chunk内保留逐句或逐段关系，text由结构生成供索引使用。统一来源访问器适配新旧记录，模型证据转换器供RAG评测和Benchmark provider共用，避免重复发送正文。出处迁移与上游异常清单独立生成，不修改raw、正式题库或默认基线；已知快照错配拒绝运行。
+新构建使用[结构化V2](../rag/docs/structured_corpus.md)：chunk内保留逐句或逐段关系，text由结构生成供索引使用。统一来源访问器适配新旧记录；显式V2输入共用模型证据转换器，旧格式保留原请求和完整命中。出处迁移与上游异常清单独立生成，不修改raw、正式题库或默认基线；已知快照错配拒绝运行。
 
 语料准备入口是 [prepare_rag_mvp.py](../rag/scripts/prepare_rag_mvp.py)，全量提取由 [full_corpus.py](../rag/scripts/full_corpus.py) 负责；三题检索和模型对照由 [evaluate_rag_mvp.py](../rag/scripts/evaluate_rag_mvp.py) 负责。新增 [evaluate_retrieval.py](../rag/scripts/evaluate_retrieval.py) 直接适配110题 JSON，复用前者的 LexicalIndex 和既有 catalog／运行编号，只计算来源定位代理指标。题库原文准备另由 [prepare_eval.py](../rag/scripts/prepare_eval.py) 执行，JSON 题库仍未接通模型生成评测。
 
@@ -41,7 +41,7 @@ RAG 评测通过配置连接已部署的 chat-completions 服务，不自动下�
 
 ## 边界与扩展
 
-Benchmarks只编排场景、统一provider、收集轨迹和评分，不实现agent core。分类自持用例、runner和判定；support供所有分类共享协议、记录和测量，不导入分类实现，薄入口组合报告。候选adapter内保留工具循环、历史和恢复决策；RAG实现与catalog只读复用。新运行写入Benchmarks/outputs/分类/用途/运行号，跨分类报告写outputs/reports；旧输出原位只读，RAG eval暂留rag。实际候选与真实模型尚未验证。
+Benchmarks只编排场景、统一provider、收集轨迹和评分，不实现agent core。分类自持用例、runner和判定；support供所有分类共享协议、记录和测量，不导入分类实现，薄入口组合报告。独立[probes](../probes/README.md)保留Core候选的工具循环、历史和恢复决策，以及A06、结构化和9B诊断；不接默认链路。RAG实现与catalog只读复用。新运行写入Benchmarks/outputs/分类/用途/运行号，跨分类报告写outputs/reports；旧输出原位只读，RAG eval暂留rag。历史实测、负面结论和来源见[研究集成](../Benchmarks/reviews/rag-integration/README.md)，不等于生产选型或用户验收。
 
 默认词面检索和脚本组合是 MVP 选择。以后接入生产向量检索、数据库、角色 agent 或界面时，先说明新增职责、依赖和兼容影响。
 

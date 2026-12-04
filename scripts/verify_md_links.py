@@ -14,7 +14,15 @@ from urllib.parse import unquote, urlsplit
 
 
 LOCAL_ROOTS = ('data/', 'rag/data/')
-FROZEN_SOURCES = {'rag/docs/recovery/crawler_handoff.md': 'frozen crawler recovery handoff'}
+FROZEN_SOURCES = {
+    'rag/docs/recovery/crawler_handoff.md': 'frozen crawler recovery handoff',
+    'Benchmarks/reviews/core-probe-20261028/evidence/reports/core-probe-comparison-r002/independent-story-review.md':
+        'byte-preserved historical review; attachments remain on review/core-probe (see research source ledger)',
+    'Benchmarks/reviews/rag-integration/9b-overview.md':
+        'byte-preserved 9B run overview; relative attachments remain in the original local run (see sources.json)',
+    'Benchmarks/reviews/rag-integration/9b-review-regression.md':
+        'byte-preserved 9B citation review; relative attachments remain in the original local run (see sources.json)',
+}
 LABEL = re.compile(r'!?\[((?:\\.|[^\]\\\n])+)\]')
 INLINE_CODE = re.compile(r'(`+)(?!`)(.+?)(?<!`)\1(?!`)', re.DOTALL)
 
