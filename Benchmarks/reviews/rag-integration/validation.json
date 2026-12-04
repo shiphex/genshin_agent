@@ -270,5 +270,232 @@
     "logs": ".cache/research-integration/ci-permission-followup/",
     "remote_ci_after_fix": "not_run_by_this_session; pending user push and PR checks",
     "scope": "follow-up supersedes the initial Linux-not-tested status only for these RAG tests; initial results remain historical"
+  },
+  "ci_checkout_followup": {
+    "user_report": {
+      "suite_tests": 89,
+      "failures": 1,
+      "errors": 1,
+      "environment": "GitHub Ubuntu, configured Python3.11"
+    },
+    "root_cause": "Git converted original CRLF frozen inputs to LF; shared Windows worktree hid this in previous WSL checks",
+    "original_failure_reproduced": {
+      "platform": "linux",
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "source_commit": "57a77a9a94a8ab36b1e40f0463e80d6a076b80ba",
+      "autocrlf": "false",
+      "fresh_checkout": true,
+      "local_data_present": false,
+      "inputs": {
+        "rag/eval/questions.json": {
+          "bytes": 172966,
+          "sha256": "c1336c489690954309de6c85cc089a72557d2f5e1694abbfe6c01b9397c35791",
+          "matches_catalog": false
+        },
+        "rag/eval/review20.json": {
+          "bytes": 70680,
+          "sha256": "d7532053a4a1edc65a701c8a0988548b6bdb375f5ee3b986d0ccccf09bb8cc63",
+          "matches_catalog": false
+        },
+        "rag/eval/smoke/questions.jsonl": {
+          "bytes": 1868,
+          "sha256": "de768f48973bc271c6a428ac442727dd7ed9342fcfda53561a87091a16854b41",
+          "matches_catalog": false
+        }
+      },
+      "results": [
+        {
+          "suite": "reported-failures",
+          "exit_code": 1,
+          "tests": 2,
+          "skipped": 0
+        }
+      ]
+    },
+    "code_commits": [
+      "14e3f7a7a55e19f0036df4219461dc5d97c3f6ac",
+      "69dca3cc192ab0b61f0c85e6556d39d1ec91377a"
+    ],
+    "fix": "exact -text attributes plus explicitly rebuilt index storing original bytes for three frozen inputs",
+    "input_checks": {
+      "rag/eval/questions.json": {
+        "sha256": "114c9c47f5241f9a4ef77750fb77826a2938ef839cc37523cf7f55cf966aee1e",
+        "bytes": 176961,
+        "git_blob_matches_catalog": true,
+        "content_unchanged": true
+      },
+      "rag/eval/review20.json": {
+        "sha256": "a35fa6993fde18896c71f8d6f6173d2a7477089f80ff893fdfe57e3c0fce67e7",
+        "bytes": 71362,
+        "git_blob_matches_catalog": true,
+        "content_unchanged": true
+      },
+      "rag/eval/smoke/questions.jsonl": {
+        "sha256": "1925157a0a8c1d0af252f77d6c0ecc9cd32ce42a83d24b9d7ed841c8186e1841",
+        "bytes": 1871,
+        "git_blob_matches_catalog": true,
+        "content_unchanged": true
+      }
+    },
+    "regression": "test_baseline_checkout verifies catalog bytes after staging and checkout with autocrlf=false and true; failed before fix",
+    "verification": [
+      {
+        "platform": "win32",
+        "python": "3.11.7 | packaged by Anaconda, Inc. | (main, Dec 15 2023, 18:05:47) [MSC v.1916 64 bit (AMD64)]",
+        "source_commit": "69dca3cc192ab0b61f0c85e6556d39d1ec91377a",
+        "autocrlf": "true",
+        "fresh_checkout": true,
+        "local_data_present": false,
+        "inputs": {
+          "rag/eval/questions.json": {
+            "bytes": 176961,
+            "sha256": "114c9c47f5241f9a4ef77750fb77826a2938ef839cc37523cf7f55cf966aee1e",
+            "matches_catalog": true
+          },
+          "rag/eval/review20.json": {
+            "bytes": 71362,
+            "sha256": "a35fa6993fde18896c71f8d6f6173d2a7477089f80ff893fdfe57e3c0fce67e7",
+            "matches_catalog": true
+          },
+          "rag/eval/smoke/questions.jsonl": {
+            "bytes": 1871,
+            "sha256": "1925157a0a8c1d0af252f77d6c0ecc9cd32ce42a83d24b9d7ed841c8186e1841",
+            "matches_catalog": true
+          }
+        },
+        "results": [
+          {
+            "suite": "project",
+            "exit_code": 0,
+            "tests": 16,
+            "skipped": 0
+          },
+          {
+            "suite": "rag",
+            "exit_code": 0,
+            "tests": 241,
+            "skipped": 2
+          },
+          {
+            "suite": "benchmarks",
+            "exit_code": 0,
+            "tests": 89,
+            "skipped": 0
+          },
+          {
+            "suite": "core-self",
+            "exit_code": 0,
+            "tests": 5,
+            "skipped": 0
+          },
+          {
+            "suite": "core-sdk",
+            "exit_code": 0,
+            "tests": 6,
+            "skipped": 0
+          },
+          {
+            "suite": "a06",
+            "exit_code": 0,
+            "tests": 26,
+            "skipped": 0
+          },
+          {
+            "suite": "structured",
+            "exit_code": 0,
+            "tests": 30,
+            "skipped": 0
+          },
+          {
+            "suite": "doc-sync",
+            "exit_code": 0,
+            "tests": 0,
+            "skipped": 0
+          }
+        ],
+        "total_tests": 413,
+        "skipped": 2
+      },
+      {
+        "platform": "linux",
+        "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+        "source_commit": "69dca3cc192ab0b61f0c85e6556d39d1ec91377a",
+        "autocrlf": "false",
+        "fresh_checkout": true,
+        "local_data_present": false,
+        "inputs": {
+          "rag/eval/questions.json": {
+            "bytes": 176961,
+            "sha256": "114c9c47f5241f9a4ef77750fb77826a2938ef839cc37523cf7f55cf966aee1e",
+            "matches_catalog": true
+          },
+          "rag/eval/review20.json": {
+            "bytes": 71362,
+            "sha256": "a35fa6993fde18896c71f8d6f6173d2a7477089f80ff893fdfe57e3c0fce67e7",
+            "matches_catalog": true
+          },
+          "rag/eval/smoke/questions.jsonl": {
+            "bytes": 1871,
+            "sha256": "1925157a0a8c1d0af252f77d6c0ecc9cd32ce42a83d24b9d7ed841c8186e1841",
+            "matches_catalog": true
+          }
+        },
+        "results": [
+          {
+            "suite": "project",
+            "exit_code": 0,
+            "tests": 16,
+            "skipped": 0
+          },
+          {
+            "suite": "rag",
+            "exit_code": 0,
+            "tests": 241,
+            "skipped": 15
+          },
+          {
+            "suite": "benchmarks",
+            "exit_code": 0,
+            "tests": 89,
+            "skipped": 0
+          },
+          {
+            "suite": "core-self",
+            "exit_code": 0,
+            "tests": 5,
+            "skipped": 0
+          },
+          {
+            "suite": "core-sdk",
+            "exit_code": 0,
+            "tests": 6,
+            "skipped": 0
+          },
+          {
+            "suite": "a06",
+            "exit_code": 0,
+            "tests": 26,
+            "skipped": 0
+          },
+          {
+            "suite": "structured",
+            "exit_code": 0,
+            "tests": 30,
+            "skipped": 0
+          },
+          {
+            "suite": "doc-sync",
+            "exit_code": 0,
+            "tests": 0,
+            "skipped": 0
+          }
+        ],
+        "total_tests": 413,
+        "skipped": 15
+      }
+    ],
+    "product_runtime_target": "Windows",
+    "remote_ci_after_fix": "pending user push and PR checks; Linux local runtime is Python3.12, not GitHub Python3.11",
+    "logs": ".cache/research-integration/ci-checkout-followup/"
   }
 }

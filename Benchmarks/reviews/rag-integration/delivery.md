@@ -12,6 +12,7 @@ description: "记录集成本机验证与交给用户手动执行的PR和Release
 
 - [验证记录](#验证记录)
 - [CI权限修复](#ci权限修复)
+- [CI检出指纹修复](#ci检出指纹修复)
 - [开发线PR](#开发线pr)
 - [正式线PR](#正式线pr)
 - [Release草稿](#release草稿)
@@ -41,6 +42,14 @@ description: "记录集成本机验证与交给用户手动执行的PR和Release
 用户反馈Ubuntu CI的239项RAG检查中dry-run测试失败（17项跳过）。原因是夹具用touch创建文件但没有Unix执行位，shutil.which按真实权限拒绝；Windows本机不会触发同一失败。WSL Ubuntu Python3.12已在修改前复现相同断言。
 
 修复只为正例夹具设置用户执行位，并增加POSIX无执行权限文件的拒绝用例；启动器实现和Windows配置不改。Windows Python3.11的240项RAG检查通过，2项跳过为HF依赖与POSIX权限用例；WSL Ubuntu Python3.12的240项通过，17项可选依赖跳过。最终运行和产品验收目标为Windows，本次Linux验证只覆盖RAG测试；远端Python3.11 CI仍待新提交复查。
+
+## CI检出指纹修复
+
+用户随后报告Benchmark的89项测试中场景加载错误及list失败。真实Linux新检出57a77a9已复现同样的两个失败：本机CRLF输入符合catalog，但Git原先存为LF；先前WSL直接读取Windows工作区，没有覆盖这层转换。
+
+14e3f7a增加精确Git属性及双换行设置回归，69dca3c显式重新建立三份输入索引、存入原始CRLF字节。三份输入内容、版本、catalog和场景指纹均未改；忽略行尾差异后与57a77a9无正文差异。未放宽校验或修改运行时读取规则。
+
+在不含本地语料、缓存或私有配置的独立Git检出中，16项项目检查、241项RAG、89项Benchmark及5／6／26／30项保留探针均无失败，文档检查通过。Windows Python3.11共413项、2跳过；WSL Ubuntu Python3.12共413项、15项可选依赖跳过。三份检出输入的字节与catalog一致；本地14份完整基线亦通过。日志位于`.cache/research-integration/ci-checkout-followup/`，远端Python3.11 CI仍待推送后检查。
 
 ## 开发线PR
 
