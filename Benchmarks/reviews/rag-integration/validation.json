@@ -1,0 +1,501 @@
+{
+  "date": "2026-12-04",
+  "platform": "win32",
+  "python": "3.11.7 | packaged by Anaconda, Inc. | (main, Dec 15 2023, 18:05:47) [MSC v.1916 64 bit (AMD64)]",
+  "unit_tests": [
+    {
+      "suite": "project",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 16,
+      "skipped": 0,
+      "log": ".cache/research-integration/project-final.log"
+    },
+    {
+      "suite": "rag",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rag/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 239,
+      "skipped": 1,
+      "log": ".cache/research-integration/tests-r001/rag.log"
+    },
+    {
+      "suite": "benchmarks",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "Benchmarks",
+        "-t",
+        ".",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 89,
+      "skipped": 0,
+      "log": ".cache/research-integration/tests-r001/benchmarks.log"
+    },
+    {
+      "suite": "core-self",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "probes/core_self/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 5,
+      "skipped": 0,
+      "log": ".cache/research-integration/tests-r001/core-self.log"
+    },
+    {
+      "suite": "core-sdk",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "probes/core_sdk/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 6,
+      "skipped": 0,
+      "log": ".cache/research-integration/tests-r001/core-sdk.log"
+    },
+    {
+      "suite": "a06",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "probes/a06_diagnosis/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 26,
+      "skipped": 0,
+      "log": ".cache/research-integration/tests-r001/a06.log"
+    },
+    {
+      "suite": "structured",
+      "command": [
+        "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "probes/structured_rag_validation/tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 30,
+      "skipped": 0,
+      "log": ".cache/research-integration/tests-r001/structured.log"
+    }
+  ],
+  "total_tests": 411,
+  "skipped": 1,
+  "skip_reason": "HF datasets optional group not installed; no HF export code changed during integration",
+  "catalog": {
+    "baseline_id": "current-003",
+    "verified_files": 14
+  },
+  "baseline_comparison": {
+    "baseline_commit": "fa31e4621fbcd97f96fc74cefc53852c328c6b46",
+    "corpus_rows": 22822,
+    "questions": 110,
+    "smoke_questions": 3,
+    "rankings_equal": true,
+    "rag_messages_equal": true,
+    "http_payloads_equal": true,
+    "tool_evidence_equal": true,
+    "experimental_imports": []
+  },
+  "core_analysis_matches_original": {
+    "analysis.json": true,
+    "citation-format-audit.json": true,
+    "execution-analysis.json": true
+  },
+  "comparison_failure_cases": {
+    "raw-output": true,
+    "existing-output": true
+  },
+  "source_assets": 56,
+  "source_assets_adjusted": [
+    "Benchmarks/reviews/core-probe-20261028/scripts/analyze_results.py",
+    "Benchmarks/reviews/core-probe-20261028/scripts/analyze_story.py",
+    "Benchmarks/reviews/core-probe-20261028/scripts/audit_citation_format.py",
+    "probes/README.md",
+    "probes/structured_rag_validation/preparation.py",
+    "probes/structured_rag_validation/runtime.py",
+    "probes/structured_rag_validation/stages.py"
+  ],
+  "source_refs_unchanged": {
+    "main": true,
+    "dev/v0.2": true,
+    "exp/rag-embedding": true,
+    "exp/rag-bm25": true,
+    "exp/rag-embedding-profile": true,
+    "feat/rag-structured-corpus": true,
+    "exp/rag-structured-validation": true,
+    "exp/qwen35-9b-validation": true,
+    "exp/a06-diagnosis": true,
+    "review/core-probe": true,
+    "exp/core-self": true,
+    "exp/core-sdk": true,
+    "exp/core-compare": true
+  },
+  "not_executed": [
+    "real model calls",
+    "new performance experiments",
+    "Linux tests",
+    "remote CI",
+    "independent review of final dev",
+    "push",
+    "PR creation/merge",
+    "main/dev merge",
+    "release/tag"
+  ],
+  "documentation_check": {
+    "exit_code": 0,
+    "markdown_sources": 89,
+    "link_errors": 0,
+    "frozen_sources": 4,
+    "log": ".cache/research-integration/doc-sync-final.log"
+  },
+  "staged_checks": {
+    "staged_files": 88,
+    "imported_asset_hashes": 56,
+    "generated_tool_hashes": 1,
+    "credential_pattern_scan": "passed",
+    "ignored_attachment_and_private_config_probes": 4,
+    "source_branch_heads_unchanged": true,
+    "staged_diff_check": "passed"
+  },
+  "optional_dependency_versions": {
+    "psutil": "7.2.2",
+    "jieba": "0.42.1",
+    "numpy": "2.4.6",
+    "torch": "2.15.0+cpu",
+    "langchain": "1.4.7",
+    "langchain-core": "1.7.0"
+  },
+  "initial_integration_source_commit": "a565f23f67c825e0b5cea6ccb942c42670ac6f6b",
+  "ci_permission_followup": {
+    "user_report": {
+      "environment": "GitHub Ubuntu, configured Python3.11",
+      "tests": 239,
+      "skipped": 17,
+      "failure": "test_dry_run_checks_files_but_never_starts_process_or_prints_private_values",
+      "pr_url": null
+    },
+    "root_cause": "test executable fixture lacks POSIX execute bit; shutil.which rejects it",
+    "pre_fix_reproduced": {
+      "platform": "WSL Ubuntu",
+      "python": "3.12.3",
+      "targeted_tests": 1,
+      "failures": 1
+    },
+    "fix": "set user execute bit on valid fixture; add rejection test for non-executable POSIX file",
+    "product_runtime_target": "Windows",
+    "production_launcher_changed": false,
+    "verification": [
+      {
+        "platform": "win32",
+        "python": "3.11.7 | packaged by Anaconda, Inc. | (main, Dec 15 2023, 18:05:47) [MSC v.1916 64 bit (AMD64)]",
+        "command": [
+          "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "rag/tests",
+          "-v"
+        ],
+        "exit_code": 0,
+        "tests": 240,
+        "skipped": 2
+      },
+      {
+        "platform": "linux",
+        "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+        "command": [
+          "/home/zhmso/.cache/uv/builds-v0/.tmpYERU0h/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "rag/tests",
+          "-v"
+        ],
+        "exit_code": 0,
+        "tests": 240,
+        "skipped": 17
+      }
+    ],
+    "logs": ".cache/research-integration/ci-permission-followup/",
+    "remote_ci_after_fix": "not_run_by_this_session; pending user push and PR checks",
+    "scope": "follow-up supersedes the initial Linux-not-tested status only for these RAG tests; initial results remain historical"
+  },
+  "ci_checkout_followup": {
+    "user_report": {
+      "suite_tests": 89,
+      "failures": 1,
+      "errors": 1,
+      "environment": "GitHub Ubuntu, configured Python3.11"
+    },
+    "root_cause": "Git converted original CRLF frozen inputs to LF; shared Windows worktree hid this in previous WSL checks",
+    "original_failure_reproduced": {
+      "platform": "linux",
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "source_commit": "57a77a9a94a8ab36b1e40f0463e80d6a076b80ba",
+      "autocrlf": "false",
+      "fresh_checkout": true,
+      "local_data_present": false,
+      "inputs": {
+        "rag/eval/questions.json": {
+          "bytes": 172966,
+          "sha256": "c1336c489690954309de6c85cc089a72557d2f5e1694abbfe6c01b9397c35791",
+          "matches_catalog": false
+        },
+        "rag/eval/review20.json": {
+          "bytes": 70680,
+          "sha256": "d7532053a4a1edc65a701c8a0988548b6bdb375f5ee3b986d0ccccf09bb8cc63",
+          "matches_catalog": false
+        },
+        "rag/eval/smoke/questions.jsonl": {
+          "bytes": 1868,
+          "sha256": "de768f48973bc271c6a428ac442727dd7ed9342fcfda53561a87091a16854b41",
+          "matches_catalog": false
+        }
+      },
+      "results": [
+        {
+          "suite": "reported-failures",
+          "exit_code": 1,
+          "tests": 2,
+          "skipped": 0
+        }
+      ]
+    },
+    "code_commits": [
+      "14e3f7a7a55e19f0036df4219461dc5d97c3f6ac",
+      "69dca3cc192ab0b61f0c85e6556d39d1ec91377a"
+    ],
+    "fix": "exact -text attributes plus explicitly rebuilt index storing original bytes for three frozen inputs",
+    "input_checks": {
+      "rag/eval/questions.json": {
+        "sha256": "114c9c47f5241f9a4ef77750fb77826a2938ef839cc37523cf7f55cf966aee1e",
+        "bytes": 176961,
+        "git_blob_matches_catalog": true,
+        "content_unchanged": true
+      },
+      "rag/eval/review20.json": {
+        "sha256": "a35fa6993fde18896c71f8d6f6173d2a7477089f80ff893fdfe57e3c0fce67e7",
+        "bytes": 71362,
+        "git_blob_matches_catalog": true,
+        "content_unchanged": true
+      },
+      "rag/eval/smoke/questions.jsonl": {
+        "sha256": "1925157a0a8c1d0af252f77d6c0ecc9cd32ce42a83d24b9d7ed841c8186e1841",
+        "bytes": 1871,
+        "git_blob_matches_catalog": true,
+        "content_unchanged": true
+      }
+    },
+    "regression": "test_baseline_checkout verifies catalog bytes after staging and checkout with autocrlf=false and true; failed before fix",
+    "verification": [
+      {
+        "platform": "win32",
+        "python": "3.11.7 | packaged by Anaconda, Inc. | (main, Dec 15 2023, 18:05:47) [MSC v.1916 64 bit (AMD64)]",
+        "source_commit": "69dca3cc192ab0b61f0c85e6556d39d1ec91377a",
+        "autocrlf": "true",
+        "fresh_checkout": true,
+        "local_data_present": false,
+        "inputs": {
+          "rag/eval/questions.json": {
+            "bytes": 176961,
+            "sha256": "114c9c47f5241f9a4ef77750fb77826a2938ef839cc37523cf7f55cf966aee1e",
+            "matches_catalog": true
+          },
+          "rag/eval/review20.json": {
+            "bytes": 71362,
+            "sha256": "a35fa6993fde18896c71f8d6f6173d2a7477089f80ff893fdfe57e3c0fce67e7",
+            "matches_catalog": true
+          },
+          "rag/eval/smoke/questions.jsonl": {
+            "bytes": 1871,
+            "sha256": "1925157a0a8c1d0af252f77d6c0ecc9cd32ce42a83d24b9d7ed841c8186e1841",
+            "matches_catalog": true
+          }
+        },
+        "results": [
+          {
+            "suite": "project",
+            "exit_code": 0,
+            "tests": 16,
+            "skipped": 0
+          },
+          {
+            "suite": "rag",
+            "exit_code": 0,
+            "tests": 241,
+            "skipped": 2
+          },
+          {
+            "suite": "benchmarks",
+            "exit_code": 0,
+            "tests": 89,
+            "skipped": 0
+          },
+          {
+            "suite": "core-self",
+            "exit_code": 0,
+            "tests": 5,
+            "skipped": 0
+          },
+          {
+            "suite": "core-sdk",
+            "exit_code": 0,
+            "tests": 6,
+            "skipped": 0
+          },
+          {
+            "suite": "a06",
+            "exit_code": 0,
+            "tests": 26,
+            "skipped": 0
+          },
+          {
+            "suite": "structured",
+            "exit_code": 0,
+            "tests": 30,
+            "skipped": 0
+          },
+          {
+            "suite": "doc-sync",
+            "exit_code": 0,
+            "tests": 0,
+            "skipped": 0
+          }
+        ],
+        "total_tests": 413,
+        "skipped": 2
+      },
+      {
+        "platform": "linux",
+        "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+        "source_commit": "69dca3cc192ab0b61f0c85e6556d39d1ec91377a",
+        "autocrlf": "false",
+        "fresh_checkout": true,
+        "local_data_present": false,
+        "inputs": {
+          "rag/eval/questions.json": {
+            "bytes": 176961,
+            "sha256": "114c9c47f5241f9a4ef77750fb77826a2938ef839cc37523cf7f55cf966aee1e",
+            "matches_catalog": true
+          },
+          "rag/eval/review20.json": {
+            "bytes": 71362,
+            "sha256": "a35fa6993fde18896c71f8d6f6173d2a7477089f80ff893fdfe57e3c0fce67e7",
+            "matches_catalog": true
+          },
+          "rag/eval/smoke/questions.jsonl": {
+            "bytes": 1871,
+            "sha256": "1925157a0a8c1d0af252f77d6c0ecc9cd32ce42a83d24b9d7ed841c8186e1841",
+            "matches_catalog": true
+          }
+        },
+        "results": [
+          {
+            "suite": "project",
+            "exit_code": 0,
+            "tests": 16,
+            "skipped": 0
+          },
+          {
+            "suite": "rag",
+            "exit_code": 0,
+            "tests": 241,
+            "skipped": 15
+          },
+          {
+            "suite": "benchmarks",
+            "exit_code": 0,
+            "tests": 89,
+            "skipped": 0
+          },
+          {
+            "suite": "core-self",
+            "exit_code": 0,
+            "tests": 5,
+            "skipped": 0
+          },
+          {
+            "suite": "core-sdk",
+            "exit_code": 0,
+            "tests": 6,
+            "skipped": 0
+          },
+          {
+            "suite": "a06",
+            "exit_code": 0,
+            "tests": 26,
+            "skipped": 0
+          },
+          {
+            "suite": "structured",
+            "exit_code": 0,
+            "tests": 30,
+            "skipped": 0
+          },
+          {
+            "suite": "doc-sync",
+            "exit_code": 0,
+            "tests": 0,
+            "skipped": 0
+          }
+        ],
+        "total_tests": 413,
+        "skipped": 15
+      }
+    ],
+    "product_runtime_target": "Windows",
+    "remote_ci_after_fix": "pending user push and PR checks; Linux local runtime is Python3.12, not GitHub Python3.11",
+    "logs": ".cache/research-integration/ci-checkout-followup/"
+  }
+}

@@ -195,6 +195,18 @@ class DocSyncTests(unittest.TestCase):
         self.write('README.md', f'[frozen]({frozen}#absent)\n')
         self.assertEqual(self.run_cli('scripts/verify_md_links.py').returncode, 1)
 
+    def test_retained_research_snapshots_are_frozen_but_current_docs_and_inbound_links_are_checked(self):
+        frozen = 'Benchmarks/reviews/rag-integration/9b-overview.md'
+        self.write(frozen, '# Historical overview\n[local original](original-answer.json)\n')
+        result = self.run_cli('scripts/verify_md_links.py')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('FROZEN ' + frozen, result.stdout)
+        self.write('README.md', f'[historical]({frozen}#absent)\n')
+        self.assertEqual(self.run_cli('scripts/verify_md_links.py').returncode, 1)
+        self.write('README.md', f'[historical]({frozen}#historical-overview)\n')
+        self.write('Benchmarks/reviews/rag-integration/current.md', '[missing](missing.py)\n')
+        self.assertEqual(self.run_cli('scripts/verify_md_links.py').returncode, 1)
+
     def test_aggregate_passes_without_data_and_propagates_each_failure_readonly(self):
         self.generate()
         before = self.snapshot()

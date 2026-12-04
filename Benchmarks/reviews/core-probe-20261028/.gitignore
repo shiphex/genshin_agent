@@ -1,0 +1,26 @@
+# Only explicitly retained research assets; full evidence stays on the original branch.
+*
+!.gitignore
+!README.md
+!verification.json
+!inputs/
+inputs/*
+!inputs/adapters.json
+!inputs/story-api.json
+!scripts/
+scripts/*
+!scripts/analyze_results.py
+!scripts/analyze_story.py
+!scripts/audit_citation_format.py
+!evidence/
+evidence/*
+!evidence/reports/
+evidence/reports/*
+!evidence/reports/core-probe-comparison-r001/
+evidence/reports/core-probe-comparison-r001/*
+!evidence/reports/core-probe-comparison-r001/comparison.md
+!evidence/reports/core-probe-comparison-r002/
+evidence/reports/core-probe-comparison-r002/*
+!evidence/reports/core-probe-comparison-r002/comparison.md
+!evidence/reports/core-probe-comparison-r002/independent-core-review.md
+!evidence/reports/core-probe-comparison-r002/independent-story-review.md

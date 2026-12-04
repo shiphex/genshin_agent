@@ -6,13 +6,14 @@ description: "指导分析、设计、实施、验证和文档更新，并维护
 
 ## 摘要
 
-从任务范围确定阅读材料，先核对事实与约束，再实施和验证，最后把结果写回对应维护位置。小改动使用短路径；只有重要决策才新增 Agent Note。文档参与整个过程，检查报告区分实际运行、静态核验和未验证事项。
+按任务阅读，核对事实与约束后实施、验证并更新知识。小改动走短流程，重要决策记录Agent Note；报告区分实测、静态核验与未验证事项。
 
 ## 目录
 
 - [开始与分析](#开始与分析)
 - [设计与实施](#设计与实施)
 - [文档同步](#文档同步)
+- [Python环境](#python环境)
 - [验证](#验证)
 - [CI V0](#ci-v0)
 - [知识更新与交付](#知识更新与交付)
@@ -38,18 +39,29 @@ description: "指导分析、设计、实施、验证和文档更新，并维护
 
 `doc-sync` 即 [doc_sync.py](../scripts/doc_sync.py)，顺序汇总预算、[链接](../scripts/verify_md_links.py)及[CLI 生成新鲜度](../rag/README.md#检索-cli-参考)检查；任一失败非零退出，检查只读，不调用模型、构建语料或联网。
 
-链接源由 `git ls-files --cached --others --exclude-standard` 中存在的 Markdown 自动发现，含新增未忽略文件、Skill 和 Notes。链接目标必须存在且属于该清单或其目录；移动源码后未修入链会失败。外部 URL 不访问；仅未由 Git 提供的 `data/`、`rag/data/` 目标报告 `LOCAL` 豁免，不判断本机是否存在。冻结的 `rag/docs/recovery/crawler_handoff.md` 报告 `FROZEN` 并排除源扫描，指向它的链接仍检查。
+链接源由 `git ls-files --cached --others --exclude-standard` 中存在的 Markdown 自动发现，含新增未忽略文件、Skill 和 Notes。链接目标必须存在且属于该清单或其目录；移动源码后未修入链会失败。外部 URL 不访问；仅未由 Git 提供的 `data/`、`rag/data/` 目标报告 `LOCAL` 豁免，不判断本机是否存在。爬虫交接和三份保留原字节的研究报告按检查器逐文件列入FROZEN；其外部附件见研究台账，入链仍检查，当前文档不豁免。
 
 V0 支持行内／引用式链接、图片、ATX／Setext 标题、重复标题后缀及显式 `<a id>`；排除代码和注释。HTML 链接、复杂嵌套 Markdown、外链可访问性及源码行号锚点未验证。生成只核对登记 CLI 的解析定义，运行时回退与语义靠测试和审查；独立 type-equiv [暂缓原因](../.agents/notes/implemented/2026-10-19-doc-sync-v0.md)。
+
+## Python环境
+
+根pyproject.toml、uv.lock和.python-version统一管理Python 3.11，环境为根`.venv`、缓存为`.cache/uv`。模块不另建项目／环境；普通检查仅用标准库，psutil属于可选benchmark依赖组。
+
+```powershell
+uv --cache-dir .cache/uv sync --locked --no-python-downloads --python 3.11
+uv --cache-dir .cache/uv sync --locked --group benchmark --no-python-downloads --python 3.11
+```
+
+第一条准备普通环境，第二条安装benchmark依赖；缓存齐备后可加`--offline`。`uv sync`精确同步，可能卸载未选组；`uv run`保留额外依赖，benchmark命令须加`--group benchmark`。运行带`--locked`防止隐式改锁，依赖变更才更新锁文件。模块命令见各README，不用`--project Benchmarks`。
 
 ## 验证
 
 以下项目级检查从仓库根目录通过 uv 执行，离线运行要求本机已有 Python 3.11：
 
 ```powershell
-uv --cache-dir .cache/uv run --offline --no-python-downloads --python 3.11 python -B scripts/doc_sync.py
-uv --cache-dir .cache/uv run --offline --no-python-downloads --python 3.11 python -B scripts/verify_doc_budgets.py --list
-uv --cache-dir .cache/uv run --offline --no-python-downloads --python 3.11 python -B -m unittest discover -s tests -v
+uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B scripts/doc_sync.py
+uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B scripts/verify_doc_budgets.py --list
+uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B -m unittest discover -s tests -v
 git diff --check
 ```
 
@@ -69,9 +81,9 @@ git diff --check
 
 [GitHub Actions workflow](../.github/workflows/ci.yml) 在 Pull Request 创建、更新或重新打开，以及 `main` 分支 push 时运行，不按文件路径过滤。Docs 和 Python 两个独立 Job 使用 Ubuntu、Python 3.11 和 uv，权限仅为 `contents: read`，不启用依赖缓存。
 
-本地复现：Docs 运行上方 doc-sync 与项目级 unittest；Python 运行 [RAG 验证入口](../rag/README.md#数据获取与验证)的 unittest。非零退出码使所属 Job 失败，两 Job 独立运行。`--list` 不作门禁，CI 不运行本地 `git diff --check`。
+Docs运行上方doc-sync与项目级unittest；Python依次运行[RAG unittest](../rag/README.md#数据获取与验证)，联网安装benchmark及core-sdk组，再运行[Benchmark离线测试](../Benchmarks/README.md)与[四组保留探针测试](../probes/README.md)。CI不下载模型、权重或原始数据；Embedding及BM25可选依赖未安装的测试明确跳过，本机集成验证另按对应依赖组覆盖。安装或测试非零退出使所属Job失败，两Job独立。`--list`不作门禁；CI不运行`git diff --check`。
 
-这些测试使用临时合成数据和回环 HTTP 假服务，无需 API Key，不调用真实 LLM，也不下载模型或剧情数据。CI 不覆盖真实基线指纹、全量语料构建、检索 Smoke、模型评测及人工语义验收；通过 CI 不代表 GitHub 已配置合并必需检查。
+测试只用临时合成数据和回环假服务，无需密钥、真实LLM或剧情数据。CI不覆盖真实基线指纹、全量构建、检索Smoke、模型与语义验收；通过CI不代表已配置GitHub合并必需检查。
 
 ## 知识更新与交付
 

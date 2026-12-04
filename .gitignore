@@ -4,15 +4,21 @@
 .venv/
 __pycache__/
 *.py[cod]
+# Probe endpoint and machine overrides are private, like RAG overrides.
+/probes/**/*.local.json
 
 # RAG is opt-in; data and generated outputs never enter Git.
 /rag/*
 !/rag/README.md
 !/rag/context.md
 !/rag/catalog.json
+!/rag/LICENSE-MIT.txt
 !/rag/config/
 /rag/config/*
 !/rag/config/local_api.json
+!/rag/config/local_api.local.example.json
+# Machine paths, device selection and endpoint overrides stay local.
+/rag/config/*.local.json
 !/rag/scripts/
 /rag/scripts/*
 !/rag/scripts/*.py
@@ -34,3 +40,41 @@ __pycache__/
 !/rag/eval/smoke/README.md
 !/rag/eval/smoke/questions.jsonl
 /rag/data/
+
+# User-authorized BM25 thinking/expansion/review reports only; attachments stay local.
+!/rag/data/
+/rag/data/*
+!/rag/data/outputs/
+/rag/data/outputs/*
+!/rag/data/outputs/bm25/
+/rag/data/outputs/bm25/*
+!/rag/data/outputs/bm25/r020/
+/rag/data/outputs/bm25/r020/*
+!/rag/data/outputs/bm25/r020/report.md
+!/rag/data/outputs/bm25/r021/
+/rag/data/outputs/bm25/r021/*
+!/rag/data/outputs/bm25/r021/report.md
+!/rag/data/outputs/bm25/r023/
+/rag/data/outputs/bm25/r023/*
+!/rag/data/outputs/bm25/r023/report.md
+!/rag/data/outputs/bm25/r024/
+/rag/data/outputs/bm25/r024/*
+!/rag/data/outputs/bm25/r024/report.md
+!/rag/data/outputs/bm25/r026/
+/rag/data/outputs/bm25/r026/*
+!/rag/data/outputs/bm25/r026/report.md
+!/rag/data/outputs/bm25/r030/
+/rag/data/outputs/bm25/r030/*
+!/rag/data/outputs/bm25/r030/report.md
+
+# User-authorized A/E2 multi-K report; vectors and JSON attachments stay local.
+!/rag/data/outputs/embedding/
+/rag/data/outputs/embedding/*
+!/rag/data/outputs/embedding/r009/
+/rag/data/outputs/embedding/r009/*
+!/rag/data/outputs/embedding/r009/report.md
+
+# User-authorized final E3 report; all other run artifacts remain local.
+!/rag/data/outputs/embedding/r018/
+/rag/data/outputs/embedding/r018/*
+!/rag/data/outputs/embedding/r018/report.md
