@@ -28,6 +28,12 @@ Agent Note 保存实现和普通文档不能充分解释的重要决策原因、
 
 ## 当前记录
 
+- [Embedding细粒度切块](implemented/2026-12-03-embedding-granularity.md)：固定E3判据、实际论据增退及资源成本。
+- [RAG Embedding检索探针](implemented/2026-12-02-rag-embedding-probe.md)记录参考编码、父块检索、融合和量化对照。
+- [回答评价分项与报告发布](implemented/2026-12-01-answer-review-dimensions.md)：事实核对、覆盖与证据附注、完成状态及本轮报告白名单。
+- [BM25与自动词表探针](implemented/2026-12-01-rag-bm25-probe.md)：分词、别名消融、增量词表及9B小样本的收益与限制。
+
+- [RAG结构化内容、元数据与证据传递](proposed/2026-11-05-structured-rag-corpus.md)：V2候选已实现，记录出处未决、上游归属待修、HF加载及实际token开销。
 - [本地模型启动、分档思考与配置隐私](proposed/2026-10-28-local-model-config.md)：llama.cpp 配置已接入，显存、游戏影响和自动分档仍待验证。
 - [严格探针符合性与适配成本](implemented/2026-10-21-fixed-history-conformance.md)：V0结果含义、适配声明和自主历史模式暂缓取舍。
 - [Doc Sync V0](implemented/2026-10-19-doc-sync-v0.md)：单 CLI 生成、链接检查、统一入口及 type-equiv 暂缓取舍。

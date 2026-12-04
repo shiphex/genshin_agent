@@ -6,7 +6,7 @@ description: "提供当前 RAG 基线、语料检索、题库准备和 Hugging F
 
 ## 摘要
 
-本模块为主角／派蒙剧情讨论 agent 提供可追溯证据。当前采用冻结 Wiki 剧情语料、词面检索和本地模型对照；Python 实现只用标准库，通过根项目uv运行，环境见[开发说明](../docs/development.md#python环境)。当前基线身份、路径和哈希由 [catalog](catalog.json)维护，问题与最近验证见[模块上下文](context.md)。
+本模块为主角／派蒙剧情讨论 agent 提供可追溯证据。默认冻结语料、词面检索和本地模型对照只需Python标准库；独立[BM25探针](docs/bm25.md)使用可选Jieba依赖。通过根项目uv运行，环境见[开发说明](../docs/development.md#python环境)。基线身份和哈希由[catalog](catalog.json)维护，最近验证见[模块上下文](context.md)。
 
 ## 目录
 
@@ -29,18 +29,22 @@ description: "提供当前 RAG 基线、语料检索、题库准备和 Hugging F
 | [eval](eval/README.md) | 110题开发集与20题独立事实核验 |
 | [smoke](eval/smoke/README.md) | 三题 Q4 模型完整链路验证 |
 | [数据管理](docs/data.md) | 基线、独立输出、保留与更新规则 |
+| [结构化语料V2](docs/structured_corpus.md) | 逐句内容、精简模型证据、候选出处迁移与HF加载 |
+| [BM25探针](docs/bm25.md) | 自动词表、别名、版本更新及检索／回答对照 |
+| [Embedding统计](docs/embedding_profile.md) | BGE模型准备、长度与重复率、参数化容量估算 |
+| [Embedding检索探针](docs/embedding.md) | CPU向量索引、父块切分、与BM25融合及向量INT8对照 |
 | [开发文档](docs/README.md) | 当前规则与爬虫恢复交接 |
 
 `data/` 仅保留 corpus、review20、smoke 三组原件；说明留在上述文档中。旧实验、题库原型、审阅包和兼容映射已按用户决定淘汰，不再是恢复入口。
 
 ## 语料与检索
 
-原始快照在共享 `data/raw/genshin_wiki_data_20260605/`；当前全量语料在 `rag/data/corpus/`，22,822条片段，附审计、排除记录和覆盖说明。来源包含原文件、RFC 6901 Pointer、解码后字符串的零基半开字符范围 `[start,end)` 和来源性质。`wiki_excerpt` 与 `wiki_compilation` 分别表示 Wiki 摘录和编纂，均不自动等于官方事实；保留人物说法、传说、未知分支与不确定性。
+原始快照由 catalog.raw_input 登记；当前已替换为261106包，默认基线仍为旧来源的22,822条。包内内容与261104相同，修复未落入本包，新候选及未决项见[context](context.md)。身份及迁移限制见[数据管理](docs/data.md#基线内容)。来源保留原文件、RFC 6901 Pointer、解码后字符串的零基半开范围 `[start,end)` 和来源性质。`wiki_excerpt` 与 `wiki_compilation` 分别表示Wiki摘录和编纂，均不自动等于官方事实；保留人物说法、传说、未知分支与不确定性。
 
-构建默认扫描全量；`--all` 保留为兼容参数。新构建写入独立输出，不自动替换基线：
+构建默认扫描 catalog.raw_input 的全量原料并生成结构化V2；`--all` 保留为兼容参数，`--raw-root` 可覆盖。已确认异常通过 `--source-review` 加入，迁移步骤与字段见[结构化说明](docs/structured_corpus.md)。新构建写入独立输出，不自动替换基线：
 
 ```powershell
-uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B rag/scripts/prepare_rag_mvp.py
+uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B rag/scripts/prepare_rag_mvp.py --raw-root data/raw/genshin_wiki_data_20260605_261106
 uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B rag/scripts/evaluate_rag_mvp.py --retrieval-only
 ```
 
@@ -57,7 +61,7 @@ hits = index.search("钟离如何看待契约与公平？", top_k=5)
 
 ## 问题集与 Smoke
 
-[110题](eval/questions.json)是唯一正式开发题库，0.5版；[20题输入](eval/review20.json)及其本地完整结果用于核验题目事实，不是模型作答记录。原文准备命令：
+[110题](eval/questions.json)是唯一正式开发题库，0.5版；[20题输入](eval/review20.json)及其本地完整结果用于核验题目事实，不是模型作答记录。以下原文准备入口仍依赖旧快照；旧原料已移除，出处重新定位前不能将旧 Pointer 直接用于新版：
 
 ```powershell
 uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B rag/scripts/prepare_eval.py
@@ -109,14 +113,14 @@ uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3
 
 ## Hugging Face 导出
 
-只发布剧情语料；导出工具读取当前 catalog，明确配置 `story/train` 仅加载 `data/corpus.jsonl`。审计、排除和覆盖资料放入 metadata 附件；不上传题库、回答或原始快照。新输出路径必须尚不存在：
+只发布剧情语料；导出默认读取当前 catalog，`--source-run` 可读取独立完成的构建。`story/train` 仅加载 `data/corpus.jsonl`；审计、排除和覆盖资料放入 metadata 附件，不上传题库、回答或原始快照。新输出路径必须尚不存在：
 
 ```powershell
 uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B rag/scripts/export_hf_dataset.py build --output rag/data/outputs/hf/release-v2
 uv --cache-dir .cache/uv run --locked --offline --no-python-downloads --python 3.11 python -B rag/scripts/export_hf_dataset.py verify rag/data/outputs/hf/release-v2
 ```
 
-发布格式版本为 `rag-full-20260605-v2`，沿用相同语料内容；`train` 是加载分区名，数据卡保留来源与 `license: other` 声明。工具验证白名单、JSONL字段、动态行数和哈希，不上传。配置参考 [Hugging Face 官方文档](https://huggingface.co/docs/hub/datasets-manual-configuration)。
+HF已合并结构化V2：发布包manifest版本3、语料版本2；本地默认基线仍为旧格式。catalog.hf的 `release_version` 用于默认基线导出，`published_release_version` 记录当前远端版本，两者可不同。加载须读取数据卡类型或显式Features，见[加载说明](docs/structured_corpus.md#hf加载)。工具验证白名单、字段、行数和哈希，不上传；数据卡保留来源与 `license: other` 声明。原创RAG脚本与schema说明的许可范围见[MIT声明](LICENSE-MIT.txt)，不涵盖剧情语料。
 
 ## 数据获取与验证
 

@@ -6,7 +6,7 @@ description: "记录项目当前阶段、模块入口及后续工作边界。"
 
 ## 摘要
 
-更新：2026-10-21。项目目标是以主角／派蒙身份参与剧情讨论的agent；当前dev/v0.2阶段先建立候选agent core的Spike benchmarks，尚未实现core。分支从包含dev/v0.1合并结果的main创建。v0.1建立了基础RAG和项目AI-native文档流程；角色对话、界面、玩家进度和防剧透尚未实现。当前语料、110题、20题核验和三题Smoke保持既有基线，旧实验不再维护。
+更新：2026-12-02。项目目标是以主角／派蒙身份参与剧情讨论的agent。生产core、角色对话、界面、玩家进度与防剧透尚未实现。当前exp/rag-embedding分支在BM25探针基础上比较向量检索、父块切分与融合。默认语料、110题、20题核验与三题Smoke沿用既有基线。
 
 ## 目录
 
@@ -17,10 +17,11 @@ description: "记录项目当前阶段、模块入口及后续工作边界。"
 
 - [Benchmarks分类索引](Benchmarks/README.md)、[模块context](Benchmarks/context.md)：按任务分类的Core与剧情评测、共享support及根uv环境。
 - [RAG说明](rag/README.md)、[模块context](rag/context.md)：操作、当前问题和最近验证。
+- [Embedding检索探针](rag/docs/embedding.md)、[BM25技术探针](rag/docs/bm25.md)：独立的向量／融合与词面检索对照。
 - [catalog](rag/catalog.json)、[基线规则](rag/docs/data.md)：当前资源、来源与新输出。
 - [110题与20题核验](rag/eval/README.md)、[三题Smoke](rag/eval/smoke/README.md)：用途和独立验收状态。
 - [架构](docs/architecture.md)、[开发流程](docs/development.md)、[文档规范](docs/AGENTS.md)、[术语](docs/terminology.md)与[Agent Notes](.agents/notes/README.md)：按任务阅读。
 
 ## 状态与边界
 
-原始快照仍在项目层；RAG本地data保持忽略，不能靠Git恢复。三题Smoke保持原入口，110题已有[离线检索评测](rag/README.md#110题检索评测)，只计算来源定位代理指标，尚未接通模型评测。题库、事实核验和模型初审均未因此获得用户逐题验收。
+原始快照仍在项目层；RAG完整回答与运行附件保持本地，不能靠Git恢复，授权的6份BM25及r009、r018分析报告随Git。三题Smoke保持原入口，110题的[默认离线评测](rag/README.md#110题检索评测)仍只计算来源定位代理指标；BM25另有12题回答对照及五题收尾。题库、事实核验与模型初审均未因此获得用户逐题验收。
