@@ -23,6 +23,8 @@ HF结构化V2在11-10的登记为公开全量加载通过、Viewer待完成；�
 
 ## 最近验证
 
+用户反馈Ubuntu CI的启动器dry-run用例失败：临时可执行文件未设置Unix执行位。测试夹具已补齐权限并增加拒绝无执行权限文件的用例，启动实现未改。Windows Python3.11的240项RAG检查通过（2项跳过）；WSL Ubuntu Python3.12修复前复现失败，修复后240项通过（17项可选依赖跳过）。远端Python3.11 CI仍待复查；Windows是最终运行和验收平台。
+
 本轮基线、开发线请求／排名对照及离线测试见[交付记录](../Benchmarks/reviews/rag-integration/delivery.md)，与历史语义初审分开登记。
 
 E3相对E2的Top5宏覆盖提高5.32个百分点，但BM25仍领先，名称对白／事实存在退化，配对95%区间跨0；未做完整回答验证。[Embedding结果](docs/embedding-results.md)保留性能、原文核对与原报告。E3后续研究不作为本次集成条件。

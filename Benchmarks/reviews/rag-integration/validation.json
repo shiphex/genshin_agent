@@ -211,5 +211,64 @@
     "torch": "2.15.0+cpu",
     "langchain": "1.4.7",
     "langchain-core": "1.7.0"
+  },
+  "initial_integration_source_commit": "a565f23f67c825e0b5cea6ccb942c42670ac6f6b",
+  "ci_permission_followup": {
+    "user_report": {
+      "environment": "GitHub Ubuntu, configured Python3.11",
+      "tests": 239,
+      "skipped": 17,
+      "failure": "test_dry_run_checks_files_but_never_starts_process_or_prints_private_values",
+      "pr_url": null
+    },
+    "root_cause": "test executable fixture lacks POSIX execute bit; shutil.which rejects it",
+    "pre_fix_reproduced": {
+      "platform": "WSL Ubuntu",
+      "python": "3.12.3",
+      "targeted_tests": 1,
+      "failures": 1
+    },
+    "fix": "set user execute bit on valid fixture; add rejection test for non-executable POSIX file",
+    "product_runtime_target": "Windows",
+    "production_launcher_changed": false,
+    "verification": [
+      {
+        "platform": "win32",
+        "python": "3.11.7 | packaged by Anaconda, Inc. | (main, Dec 15 2023, 18:05:47) [MSC v.1916 64 bit (AMD64)]",
+        "command": [
+          "E:\\Workplace\\Learn_project\\genshin_agent\\.venv\\Scripts\\python.exe",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "rag/tests",
+          "-v"
+        ],
+        "exit_code": 0,
+        "tests": 240,
+        "skipped": 2
+      },
+      {
+        "platform": "linux",
+        "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+        "command": [
+          "/home/zhmso/.cache/uv/builds-v0/.tmpYERU0h/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "rag/tests",
+          "-v"
+        ],
+        "exit_code": 0,
+        "tests": 240,
+        "skipped": 17
+      }
+    ],
+    "logs": ".cache/research-integration/ci-permission-followup/",
+    "remote_ci_after_fix": "not_run_by_this_session; pending user push and PR checks",
+    "scope": "follow-up supersedes the initial Linux-not-tested status only for these RAG tests; initial results remain historical"
   }
 }

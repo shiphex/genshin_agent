@@ -6,11 +6,12 @@ description: "记录集成本机验证与交给用户手动执行的PR和Release
 
 ## 摘要
 
-仅完成本地集成分支及下列本机验证；未创建PR、推送、打标签或发布Release，dev和main保持原提交。完整数值与命令见[验证记录](validation.json)，固定来源见[台账](sources.json)。
+首次交付只完成本地集成及验证；后续用户反馈的PR检查与修复见下文。分支合并、PR和Release继续由用户操作。完整数值与命令见[验证记录](validation.json)，固定来源见[台账](sources.json)。
 
 ## 目录
 
 - [验证记录](#验证记录)
+- [CI权限修复](#ci权限修复)
 - [开发线PR](#开发线pr)
 - [正式线PR](#正式线pr)
 - [Release草稿](#release草稿)
@@ -18,7 +19,7 @@ description: "记录集成本机验证与交给用户手动执行的PR和Release
 
 ## 验证记录
 
-2026-12-04，Windows、Python3.11，根uv锁定环境离线运行：
+首次集成提交a565f23，Windows、Python3.11，根uv锁定环境离线运行：
 
 | 检查 | 结果 |
 | --- | --- |
@@ -33,13 +34,19 @@ description: "记录集成本机验证与交给用户手动执行的PR和Release
 
 文档同步、暂存差异格式、鉴权模式扫描、56项资产与工具的暂存哈希以及忽略规则检查均通过；未发现大型附件误入暂存。原字节报告的FROZEN提示及本地数据LOCAL提示是明确的未验证范围，不代表外部附件已可访问。HF跳过项需安装hf组另行验证；本次未改HF导出实现。
 
-本轮不运行真实模型或新的性能实验，不声称Linux、远端CI、最终dev独立审阅或用户语义验收通过。原始测试日志保留本地`.cache/research-integration/`，Git只跟踪上述摘要和机器验证记录。
+首次集成未运行真实模型或新性能实验，未验证Linux、远端CI、最终dev独立审阅及用户语义验收。日志保留本地`.cache/research-integration/`，Git只跟踪摘要和机器验证记录。
+
+## CI权限修复
+
+用户反馈Ubuntu CI的239项RAG检查中dry-run测试失败（17项跳过）。原因是夹具用touch创建文件但没有Unix执行位，shutil.which按真实权限拒绝；Windows本机不会触发同一失败。WSL Ubuntu Python3.12已在修改前复现相同断言。
+
+修复只为正例夹具设置用户执行位，并增加POSIX无执行权限文件的拒绝用例；启动器实现和Windows配置不改。Windows Python3.11的240项RAG检查通过，2项跳过为HF依赖与POSIX权限用例；WSL Ubuntu Python3.12的240项通过，17项可选依赖跳过。最终运行和产品验收目标为Windows，本次Linux验证只覆盖RAG测试；远端Python3.11 CI仍待新提交复查。
 
 ## 开发线PR
 
 源：`integration/rag-research-closeout`；目标：`dev/v0.2`。
 
-分支尚未推送，须由用户先推送此分支，再在GitHub创建PR：
+用户已反馈该PR的CI失败；将修复提交推送至同一分支，等待新的CI结果通过后再合并：
 
 ```powershell
 git push -u origin integration/rag-research-closeout
