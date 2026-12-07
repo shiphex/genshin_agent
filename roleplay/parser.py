@@ -1,8 +1,9 @@
 """Extract a conservative, branch-preserving roleplay view of frozen WikiText."""
 
+from bisect import bisect_left
 import re
 
-from .markup import MarkupError, display, parse_template, values
+from .markup import MarkupError, display, parse_template, protected_spans, values
 from .schema import make_source, stable_id
 
 
@@ -20,6 +21,10 @@ def _title_status(title):
         title = display(title)
     except MarkupError:
         return "unresolved"
+    return _visible_title_status(title)
+
+
+def _visible_title_status(title):
     return "excluded" if PRIVATE.search(title) else "unresolved" if CONDITION.match(title) else "resolved"
 
 
@@ -70,6 +75,25 @@ class _Parser:
         self.nodes, self.scenes, self.issues = [], [], []
         self.node_index = {}
         self.depth = 0
+        # Discovery keeps raw positions but cannot enter comments/nowiki. Scan
+        # chronologically: comment markers inside nowiki (and vice versa) are inert.
+        self.protected = list(protected_spans(text))
+        self.protected_starts = [start for start, _, _, _ in self.protected]
+        self.protected_by_start = {start: (kind, end, closed) for start, kind, end, closed in self.protected}
+        parts, pos = [], 0
+        for start, kind, end, closed in self.protected:
+            parts.extend((text[pos:start], re.sub(r"[^\r\n]", " ", text[start:end])))
+            if not closed:
+                self.issue("incomplete_" + kind, start, end)
+            pos = end
+        parts.append(text[pos:])
+        self.structure = "".join(parts)
+
+    def next_protected(self, start, end):
+        index = bisect_left(self.protected_starts, start)
+        if index < len(self.protected) and self.protected[index][0] < end:
+            return self.protected[index]
+        return None
 
     def source(self, start, end, rule="annotation"):
         return make_source(self.page, start, end, rule)
@@ -82,9 +106,9 @@ class _Parser:
             item["detail"] = detail
         self.issues.append(item)
 
-    def scene(self, title, start, end, flags=()):
+    def scene(self, title, start, end, flags=(), *, title_status=None):
         scene_id = stable_id("scene", self.page["raw_file"], start, title)
-        status = _title_status(title)
+        status = _title_status(title) if title_status is None else title_status
         scene = {"scene_id": scene_id, "page_id": self.page.get("page_id"),
                  "page_title": self.page.get("page_title"), "family": self.page.get("family"),
                  "title": title, "flow": [], "status": status, "quality_flags": list(flags),
@@ -93,6 +117,16 @@ class _Parser:
         elif status == "unresolved": scene["quality_flags"].append("condition_requires_review")
         self.scenes.append(scene)
         return scene
+
+    def parameter_scene(self, title_param, default, fallback, start, end, flags=()):
+        """Keep an unreadable source title restricted even with a display label."""
+        try:
+            title = display(self.text[title_param.start:title_param.end]) if title_param else default
+        except MarkupError as error:
+            scene = self.scene(fallback, start, end, (*flags, "unresolved_title"), title_status="unresolved")
+            self.issue("unresolved_title", title_param.start, title_param.end, scene, str(error))
+            return scene
+        return self.scene(title, start, end, flags, title_status=_visible_title_status(title))
 
     def node(self, start, end, rule, scene, branch=(), forced_flags=(), forced_status=None):
         fragment = self.text[start:end]
@@ -175,11 +209,8 @@ class _Parser:
         if body is None:
             self.issue("unsupported_fold", template.start, template.end, scene)
             return False
-        try:
-            title = display(self.text[title_param.start:title_param.end]) if title_param else "折叠对话"
-        except MarkupError:
-            title = "标题未解析的折叠对话"
-        extra = self.scene(title, body.start, body.end, ("independent_optional_dialogue",))
+        extra = self.parameter_scene(title_param, "折叠对话", "标题未解析的折叠对话",
+                                     body.start, body.end, ("independent_optional_dialogue",))
         if branch:
             extra["inherited_branch_path"] = list(branch)
             extra["quality_flags"].append("conditional_optional_dialogue")
@@ -195,16 +226,16 @@ class _Parser:
         fragment = self.text[start:end]
         if is_template:
             t = parse_template(self.text, start, end)
-            pipe = self.text.find("|", start + 2, t.end)
+            pipe = self.structure.find("|", start + 2, t.end)
             if pipe < 0:
                 return self.barrier(start, end, scene, branch, "unsupported_tabber")
             body_start = pipe + 1
-            inner = self.text[body_start:t.end - 2]
+            inner = self.structure[body_start:t.end - 2]
             bounds = [(m.start(), m.end()) for m in re.finditer(r"\{\{!\}\}-\{\{!\}\}", inner)]
         else:
             opening = re.match(r"<tabber\b[^>]*>", fragment, re.I)
             body_start = start + opening.end()
-            inner = self.text[body_start:end - len("</tabber>")]
+            inner = self.structure[body_start:end - len("</tabber>")]
             bounds = [(m.start(), m.end()) for m in re.finditer(r"\|-\|", inner)]
         pieces, pos = [], 0
         for a, b in bounds:
@@ -238,14 +269,14 @@ class _Parser:
         # absolute position is retained; repeated lines are never found anew.
         breaks, pos = [], start
         while pos < end:
-            if self.text.startswith("{{", pos):
+            if self.structure.startswith("{{", pos):
                 try: pos = parse_template(self.text, pos, end).end
                 except MarkupError: break
-            elif self.text.startswith("[[", pos):
-                close = self.text.find("]]", pos + 2, end)
+            elif self.structure.startswith("[[", pos):
+                close = self.structure.find("]]", pos + 2, end)
                 if close < 0: break
                 pos = close + 2
-            elif self.text[pos] == "<" and (m := BR.match(self.text, pos, end)):
+            elif self.structure[pos] == "<" and (m := BR.match(self.structure, pos, end)):
                 breaks.append((m.start(), m.end())); pos = m.end()
             else: pos += 1
         boundaries = [start] + [b for a, b in breaks]
@@ -282,13 +313,28 @@ class _Parser:
         while pos < end:
             while pos < end and self.text[pos].isspace(): pos += 1
             if pos >= end: break
-            if self.text.startswith("<!--", pos):
-                close = self.text.find("-->", pos + 4, end)
-                if close < 0:
-                    flow.append(self.barrier(pos, end, scene, branch, "incomplete_comment")); break
-                pos = close + 3; continue
+            protected = self.protected_by_start.get(pos)
+            if protected is not None:
+                kind, stop, closed = protected
+                stop = min(stop, end)
+                if not closed:
+                    flow.append(self.node(pos, end, "annotation", scene, branch,
+                                          ("incomplete_" + kind,), "unresolved")); break
+                if kind == "nowiki":
+                    flow.append(self.barrier(pos, stop, scene, branch, "disabled_nowiki"))
+                pos = stop; continue
+            heading = HEADING.match(self.structure, pos, end)
+            if heading is not None:
+                # Container bodies do not interpret a second heading hierarchy.
+                # Restrict before visiting descendants so detached containers or
+                # folds cannot escape an unsupported heading's scope.
+                scene["status"] = _stricter_status(scene["status"], "unresolved")
+                if "nested_heading_requires_review" not in scene["quality_flags"]:
+                    scene["quality_flags"].append("nested_heading_requires_review")
+                flow.append(self.barrier(pos, heading.end(), scene, branch, "nested_heading_requires_review"))
+                pos = heading.end(); continue
             if self.text.startswith("<tabber", pos):
-                close = self.text.find("</tabber>", pos, end)
+                close = self.structure.find("</tabber>", pos, end)
                 if close < 0:
                     flow.append(self.barrier(pos, end, scene, branch, "incomplete_tabber")); break
                 stop = close + len("</tabber>")
@@ -326,10 +372,29 @@ class _Parser:
                 pos = template.end; continue
             line_end = self.text.find("\n", pos, end)
             line_end = end if line_end < 0 else line_end
-            # Read through balanced inline templates even when they have newlines.
-            scan = pos
+            # Comments may span lines. Nowiki instead ends this unit and becomes
+            # a barrier, so visible material on either side is never bridged.
+            scan, inline_nowiki = pos, None
             while scan < line_end:
-                inline = self.text.find("{{", scan, line_end)
+                inline = self.structure.find("{{", scan, line_end)
+                protected = self.next_protected(scan, line_end)
+                if protected is not None and (inline < 0 or protected[0] < inline):
+                    begin, kind, stop, closed = protected
+                    if kind == "nowiki":
+                        # A partial prefix is not a complete training utterance.
+                        # Quarantine its whole source unit through the region.
+                        next_line = self.text.find("\n", stop, end)
+                        line_end = end if next_line < 0 else next_line
+                        inline_nowiki = closed
+                        break
+                    if not closed:
+                        line_end = end
+                        break
+                    if stop > line_end:
+                        next_line = self.text.find("\n", stop, end)
+                        line_end = end if next_line < 0 else next_line
+                    scan = stop
+                    continue
                 if inline < 0: break
                 try:
                     t = parse_template(self.text, inline, end)
@@ -342,7 +407,13 @@ class _Parser:
                     next_line = self.text.find("\n", t.end, end)
                     line_end = end if next_line < 0 else next_line
                 scan = t.end
-            if re.fullmatch(r"\s*-{3,}\s*", self.text[pos:line_end]):
+            if inline_nowiki is not None:
+                if inline_nowiki:
+                    flow.append(self.barrier(pos, line_end, scene, branch, "disabled_nowiki"))
+                else:
+                    flow.append(self.node(pos, line_end, "annotation", scene, branch,
+                                          ("incomplete_nowiki",), "unresolved"))
+            elif re.fullmatch(r"\s*-{3,}\s*", self.text[pos:line_end]):
                 flow.append(self.node(pos, line_end, "annotation", scene, branch, ("scene_separator",), "excluded"))
             else:
                 flow.extend(self.plain(pos, line_end, scene, branch))
@@ -355,12 +426,9 @@ class _Parser:
             if not re.fullmatch(r"内容\d+(?:\.\d+)?", p.key): continue
             suffix = p.key[2:]
             title_param = params.get("段落名称" + suffix)
-            try:
-                title = display(self.text[title_param.start:title_param.end]) if title_param else "剧情段落" + suffix
-            except MarkupError:
-                title = "未解析剧情段落" + suffix
             if not self.text[p.start:p.end].strip(): continue
-            scene = self.scene(title, p.start, p.end)
+            scene = self.parameter_scene(title_param, "剧情段落" + suffix, "未解析剧情段落" + suffix,
+                                         p.start, p.end)
             chapter_param = params.get("章节名称" + suffix.split(".")[0])
             if chapter_param:
                 chapter_status = _title_status(self.text[chapter_param.start:chapter_param.end])
@@ -381,7 +449,7 @@ class _Parser:
         # new independent scenes. Normal sections are handled separately below.
         pos, containers, template_spans = 0, [], []
         while pos < len(self.text):
-            start = self.text.find("{{", pos)
+            start = self.structure.find("{{", pos)
             if start < 0: break
             try: template = parse_template(self.text, start)
             except MarkupError as error:
@@ -390,32 +458,48 @@ class _Parser:
                 containers.append(template)
             template_spans.append((template.start, template.end))
             pos = template.end
-        headings = [m for m in HEADING.finditer(self.text)
+        headings = [m for m in HEADING.finditer(self.structure)
                     if not any(a <= m.start() < b for a, b in template_spans)]
+        # The mask finds boundaries only. Title semantics still come from raw
+        # source so an inline comment cannot split a private/conditional phrase.
+        heading_titles = [self.text[m.start(2):m.end(2)].strip() for m in headings]
         # A child heading does not reset a parent perspective or condition.
         # Popping same-level ancestors restores the surrounding public scope.
-        stack, heading_statuses = [], []
-        for heading in headings:
+        stack, heading_statuses, non_plot_scopes, visible_titles = [], [], [], []
+        for heading, title in zip(headings, heading_titles):
             level = len(heading[1])
             while stack and stack[-1][0] >= level:
                 stack.pop()
-            stack.append((level, _title_status(heading[2].strip())))
-            heading_statuses.append(_stricter_status(*(status for _, status in stack)))
+            try:
+                visible = display(title)
+            except MarkupError:
+                visible = title
+            visible_titles.append(visible)
+            stack.append((level, _title_status(title), bool(NON_PLOT_HEADING.search(visible))))
+            heading_statuses.append(_stricter_status(*(status for _, status, _ in stack)))
+            non_plot_scopes.append(any(non_plot for _, _, non_plot in stack))
         # Plot containers are still extracted first for stable output ordering,
         # but their enclosing heading ancestry is now known before extraction.
         heading_index = 0
         inherited_status = "resolved"
+        in_non_plot = False
         for template in containers:
             while heading_index < len(headings) and headings[heading_index].start() < template.start:
                 inherited_status = heading_statuses[heading_index]
+                in_non_plot = non_plot_scopes[heading_index]
                 heading_index += 1
+            if in_non_plot:
+                self.issue("non_plot_section", template.start, template.end)
+                continue
             self.plot_template(template, inherited_status=inherited_status)
         active, root_level = False, None
         for i, heading in enumerate(headings):
-            level, title = len(heading[1]), heading[2].strip()
-            if PLOT_HEADING.match(title):
+            level, title = len(heading[1]), heading_titles[i]
+            if non_plot_scopes[i]:
+                continue
+            if PLOT_HEADING.match(visible_titles[i]):
                 active, root_level = True, level
-            elif active and (level <= root_level or NON_PLOT_HEADING.search(title)):
+            elif active and level <= root_level:
                 active = False
             if not active: continue
             start = heading.end()

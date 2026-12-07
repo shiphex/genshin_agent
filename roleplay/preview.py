@@ -193,6 +193,26 @@ def make_examples(nodes: list[dict], scenes: list[dict], *, mode: str = "scene",
         if barrier:
             omissions.append({"scene_id": scene["scene_id"], **barrier})
         windows, oversized = _scene_windows(groups, mode, context_turns, max_chars)
+        target_groups = [group for group in groups if group["kind"] == "speech" and group["speaker"] == "派蒙"]
+        expected_nodes = Counter(node_id for group in target_groups for node_id in group["node_ids"])
+        oversized_groups = {tuple(group["node_ids"]): group for group in target_groups}
+        omitted_nodes = Counter()
+        for omission in oversized:
+            group = oversized_groups.get(tuple(omission.get("node_ids", [])))
+            if (omission.get("reason") != "target_exceeds_character_budget" or group is None
+                    or max_chars is None):
+                raise ValueError("invalid oversized target omission")
+            minimum_chars = (len(f"系统：{SYSTEM_PROMPT}\n派蒙：\n")
+                             + sum(len(node_map[identity]["text"]) for identity in group["node_ids"])
+                             + len(group["node_ids"]) - 1)
+            if minimum_chars <= max_chars:
+                raise ValueError("invalid oversized target omission")
+            omitted_nodes.update(group["node_ids"])
+        if any(count > expected_nodes[node_id] for node_id, count in omitted_nodes.items()):
+            raise ValueError("duplicate oversized target omission")
+        expected_nodes.subtract(omitted_nodes)
+        expected_nodes = +expected_nodes
+        actual_nodes = Counter()
         omissions.extend({"scene_id": scene["scene_id"], **row} for row in oversized)
         selected_scene_count += 1
         for start, end, targets in windows:
@@ -213,10 +233,14 @@ def make_examples(nodes: list[dict], scenes: list[dict], *, mode: str = "scene",
                 "quality_flags": ["insufficient_prior_dialogue"] if context_speech_count == 0 else [],
                 **rendered,
             }
-            validate_example(example, node_map)
+            validate_example(example, node_map, expected_target_node_ids=target_node_ids)
             examples.append(example)
-            supervised_nodes.update(target_node_ids)
+            actual_targets = [span["node_id"] for span in example["supervised_spans"]]
+            actual_nodes.update(actual_targets)
+            supervised_nodes.update(actual_targets)
             input_nodes.extend(node_id for segment in rendered["segments"] for node_id in segment["node_ids"])
+        if actual_nodes != expected_nodes:
+            raise ValueError("incomplete scene supervision target coverage")
     summary = {
         "schema_version": SCHEMA_VERSION, "mode": mode, "seed": seed, "traveler": traveler,
         "mask_level": "character_spans", "context_turns": context_turns, "max_chars": max_chars,
@@ -235,23 +259,82 @@ def make_examples(nodes: list[dict], scenes: list[dict], *, mode: str = "scene",
     return examples, summary
 
 
-def validate_example(example: dict, nodes: dict) -> None:
-    """Check offsets against source bodies, and ensure only Paimon bodies are supervised."""
+def validate_example(example: dict, nodes: dict, *, expected_target_node_ids: set[str] | None = None) -> None:
+    """Check segment positions and exact supervision; external targets also prove completeness."""
     text = example["text"]
+    system = f"系统：{SYSTEM_PROMPT}\n"
+    segments = example["segments"]
+    for segment in segments:
+        span = segment.get("text_span")
+        if (not isinstance(span, list) or len(span) != 2 or any(type(offset) is not int for offset in span)
+                or type(segment.get("supervise")) is not bool):
+            raise ValueError("invalid segment span or supervision flag")
+    expected_system = {"kind": "system", "speaker": None, "node_ids": [],
+                       "text_span": [3, 3 + len(SYSTEM_PROMPT)], "supervise": False}
+    if not segments or segments[0] != expected_system or not text.startswith(system):
+        raise ValueError("incorrect system segment")
+    cursor = len(system)
+    expected_spans = []
+    input_nodes = set()
+    for segment in segments[1:]:
+        kind, speaker = segment["kind"], segment["speaker"]
+        identities = segment["node_ids"]
+        if kind not in {"speech", "choice_option", "environment"} or not identities:
+            raise ValueError("invalid input segment")
+        if segment["supervise"] and (kind != "speech" or speaker != "派蒙"):
+            raise ValueError("supervision includes non-target segment")
+        prefix = "环境：" if kind == "environment" else f"{speaker}："
+        if text[cursor:cursor + len(prefix)] != prefix:
+            raise ValueError("incorrect segment speaker prefix")
+        cursor += len(prefix)
+        body_start = cursor
+        for index, identity in enumerate(identities):
+            node = nodes.get(identity)
+            if (node is None or node["node_id"] != identity or node["kind"] != kind
+                    or node.get("speaker") != speaker or node["status"] != "resolved"
+                    or node.get("source_kind") != "wiki_excerpt" or not node["text"].strip()
+                    or "private_or_offstage" in node.get("quality_flags", [])):
+                raise ValueError("invalid source node in segment")
+            if identity in input_nodes:
+                raise ValueError("duplicate source node in segments")
+            input_nodes.add(identity)
+            if index:
+                if text[cursor:cursor + 1] != "\n":
+                    raise ValueError("incorrect segment body separator")
+                cursor += 1
+            start, end = cursor, cursor + len(node["text"])
+            if text[start:end] != node["text"]:
+                raise ValueError("incorrect segment source body")
+            if segment["supervise"]:
+                expected_spans.append((identity, start, end))
+            cursor = end
+        if segment["text_span"] != [body_start, cursor] or text[cursor:cursor + 1] != "\n":
+            raise ValueError("incorrect segment character span")
+        cursor += 1
+    if cursor != len(text):
+        raise ValueError("text outside declared segments")
+
     previous_end = 0
     seen = set()
+    actual_spans = []
     for span in example["supervised_spans"]:
-        node = nodes[span["node_id"]]
-        if (node["kind"] != "speech" or node["speaker"] != "派蒙" or node["status"] != "resolved"
+        node = nodes.get(span["node_id"])
+        if (node is None or node["kind"] != "speech" or node["speaker"] != "派蒙" or node["status"] != "resolved"
                 or node.get("source_kind") != "wiki_excerpt"):
             raise ValueError("supervision includes non-target content")
         start, end = span["start"], span["end"]
-        if not (0 <= previous_end <= start < end <= len(text)) or text[start:end] != node["text"]:
+        if (type(start) is not int or type(end) is not int
+                or not (0 <= previous_end <= start < end <= len(text)) or text[start:end] != node["text"]):
             raise ValueError("incorrect supervision character span")
         if node["node_id"] in seen:
             raise ValueError("duplicate supervised source node")
         seen.add(node["node_id"])
+        actual_spans.append((span["node_id"], start, end))
         previous_end = end
+    if actual_spans != expected_spans:
+        raise ValueError("supervision spans do not match target segment positions")
+    if expected_target_node_ids is not None and seen != expected_target_node_ids:
+        raise ValueError("incomplete supervision target coverage")
 
 
 def preview_dataset(dataset_dir: Path, *, mode: str = "scene", seed: int = 0, context_turns: int = 3,

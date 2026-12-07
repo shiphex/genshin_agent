@@ -235,6 +235,252 @@ class ParserTests(unittest.TestCase):
         self.assertEqual([n["text"] for n in result["nodes"]], ["甲", "一。", "二。"])
         self.assert_replay(text, result)
 
+    def test_unknown_container_titles_remain_unresolved(self):
+        from roleplay.preview import make_examples
+        for text in (
+            "{{剧情|段落名称1={{未知|条件}}|内容1=*派蒙：不能监督。}}",
+            "==任务剧情==\n{{折叠|标题={{未知|条件}}|内容=*派蒙：不能监督。}}",
+        ):
+            with self.subTest(text=text):
+                result = parse(text)
+                target = next(s for s in result["scenes"] if s["flow"])
+                self.assertEqual(target["status"], "unresolved")
+                self.assertIn("unresolved_title", target["quality_flags"])
+                issue = next(i for i in result["issues"] if i["reason"] == "unresolved_title")
+                a, b = issue["source"]["span"]
+                self.assertEqual(text[a:b], "{{未知|条件}}")
+                self.assertEqual(make_examples(result["nodes"], result["scenes"])[0], [])
+
+    def test_unknown_title_keeps_stricter_ancestor_restriction(self):
+        for body in (
+            "{{剧情|段落名称1={{未知}}|内容1=*派蒙：保密。}}",
+            "{{折叠|标题={{未知}}|内容=*派蒙：保密。}}",
+        ):
+            with self.subTest(body=body):
+                result = parse("==任务剧情==\n===另一边===\n" + body)
+                self.assertTrue(result["nodes"])
+                self.assertTrue(all(s["status"] == "excluded" for s in result["scenes"]))
+
+    def test_commented_plot_containers_and_headings_are_not_entries(self):
+        for hidden in (
+            "{{剧情\n|内容1=派蒙：已被注释。\n}}",
+            "==任务剧情==\n*派蒙：已被注释。",
+            "{{剧情|内容1=派蒙：没有闭合的模板。",
+        ):
+            with self.subTest(hidden=hidden):
+                result = parse("<!--\n" + hidden + "\n-->")
+                self.assertEqual(result["nodes"], [])
+                self.assertEqual(result["scenes"], [])
+
+    def test_comment_boundaries_keep_public_sources_and_heading_scope(self):
+        text = ("<!--{{剧情|内容1=派蒙：隐藏。}}--><!--{{不完整-->\n"
+                "==任务剧情==\n*派蒙：前。\n<!--\n==奖励==\n*派蒙：隐藏。\n-->\n*派蒙：后。")
+        result = parse(text)
+        self.assertEqual([n["text"] for n in result["nodes"]], ["前。", "后。"])
+        self.assertEqual([text[s:e] for s, e in (n["source"]["span"] for n in result["nodes"])],
+                         ["*派蒙：前。", "*派蒙：后。"])
+        self.assert_replay(text, result)
+
+    def test_inline_heading_comments_keep_original_title_restrictions(self):
+        for title, status in (("另一<!--说明-->边", "excluded"),
+                              ("完<!--说明-->成任务后", "unresolved")):
+            for body in ("*派蒙：受限。", "{{剧情|内容1=*派蒙：受限。}}"):
+                with self.subTest(title=title, body=body):
+                    text = "==任务剧情==\n===" + title + "===\n====普通子标题====\n" + body
+                    result = parse(text)
+                    scenes = [s for s in result["scenes"] if s["flow"]]
+                    self.assertTrue(scenes)
+                    self.assertTrue(all(s["status"] == status for s in scenes))
+            result = parse("==任务剧情==\n===" + title + "===\n*派蒙：受限。")
+            target = next(s for s in result["scenes"] if s["flow"])
+            self.assertEqual(target["title"], title)
+            self.assertEqual(target["status"], status)
+
+    def test_incomplete_comment_hides_rest_of_page_and_reports_source(self):
+        text = "{{剧情|内容1=派蒙：公开。}}\n<!--\n{{剧情|内容1=派蒙：隐藏。}}\n==任务剧情==\n*派蒙：隐藏。"
+        result = parse(text)
+        self.assertEqual([n["text"] for n in result["nodes"]], ["公开。"])
+        issue = next(i for i in result["issues"] if i["reason"] == "incomplete_comment")
+        self.assertEqual(issue["source"]["span"], [text.index("<!--"), len(text)])
+        self.assert_replay(text, result)
+
+    def test_inline_comment_structures_do_not_split_or_extract_speech(self):
+        for comment in (
+            "<!--{{人物对话|左|派蒙|隐藏。}}<br>-->",
+            "<!--\n{{剧情|内容1=派蒙：隐藏。}}\n*派蒙：隐藏。\n-->",
+        ):
+            with self.subTest(comment=comment):
+                text = "==任务剧情==\n*派蒙：前" + comment + "后。\n*旅行者：正常。"
+                result = parse(text)
+                self.assertEqual([n["text"] for n in result["nodes"]], ["前后。", "正常。"])
+                self.assert_replay(text, result)
+
+    def test_commented_tabber_close_cannot_expose_hidden_plot(self):
+        from roleplay.preview import make_examples
+        text = ("==任务剧情==\n<tabber>空=\n*派蒙：甲。\n|-|荧=\n*派蒙：乙。\n"
+                "<!--</tabber>\n{{剧情|内容1=派蒙：隐藏。}}\n-->\n</tabber>\n*派蒙：公开。")
+        result = parse(text)
+        self.assertEqual([n["text"] for n in result["nodes"]], ["甲。", "乙。", "公开。"])
+        self.assert_replay(text, result)
+        for traveler in ("空", "荧"):
+            rows, _ = make_examples(result["nodes"], result["scenes"], traveler=traveler)
+            self.assertTrue(rows)
+            self.assertNotIn("隐藏。", "".join(row["text"] for row in rows))
+
+    def test_comment_tabber_delimiters_and_labels_are_not_structure(self):
+        for container in (
+            "<tabber><!--说明-->空=\n*派蒙：甲。\n<!--|-|假=\n*派蒙：隐藏。-->\n|-|荧=*派蒙：乙。</tabber>",
+            "{{#tag:tabber|<!--说明-->空=*派蒙：甲。<!--{{!}}-{{!}}假=*派蒙：隐藏。-->"
+            "{{!}}-{{!}}荧=*派蒙：乙。}}",
+        ):
+            with self.subTest(container=container):
+                text = "==任务剧情==\n" + container
+                result = parse(text)
+                self.assertEqual([n["text"] for n in result["nodes"]], ["甲。", "乙。"])
+                self.assert_replay(text, result)
+
+    def test_comment_cannot_supply_missing_tabber_variant(self):
+        from roleplay.preview import make_examples
+        for container in (
+            "<tabber>空=\n*派蒙：甲。\n<!--|-|荧=\n*派蒙：隐藏。\n-->\n</tabber>",
+            "{{#tag:tabber|空=*派蒙：甲。<!--{{!}}-{{!}}荧=*派蒙：隐藏。-->}}",
+        ):
+            with self.subTest(container=container):
+                result = parse("==任务剧情==\n" + container)
+                self.assertTrue(any(i["reason"] == "unresolved_tabber_condition" for i in result["issues"]))
+                for traveler in ("空", "荧"):
+                    self.assertEqual(make_examples(result["nodes"], result["scenes"], traveler=traveler)[0], [])
+
+    def test_plot_container_in_non_plot_section_is_not_training(self):
+        from roleplay.preview import make_examples
+        result = parse("==奖励==\n{{剧情|内容1=派蒙：不应作为剧情。}}")
+        self.assertEqual(make_examples(result["nodes"], result["scenes"])[0], [])
+
+    def test_nowiki_plot_container_is_not_training(self):
+        from roleplay.preview import make_examples
+        result = parse("<nowiki>{{剧情|内容1=派蒙：文字示例。}}</nowiki>")
+        self.assertEqual(make_examples(result["nodes"], result["scenes"])[0], [])
+
+    def test_non_plot_ancestry_blocks_containers_and_nested_plot_headings(self):
+        from roleplay.preview import make_examples
+        for title in ("奖励", "攻<!--说明-->略", "教程"):
+            with self.subTest(title=title):
+                text = ("{{剧情|内容1=派蒙：独立前文。}}\n==" + title + "==\n"
+                        "===任务剧情===\n*派蒙：隐藏正文。\n"
+                        "====普通子标题====\n{{剧情|内容1=派蒙：隐藏容器。}}\n"
+                        "===同级但仍在奖励内===\n{{剧情|内容1=派蒙：仍需排除。}}\n"
+                        "==普通章节==\n{{剧情|内容1=派蒙：恢复容器。}}\n"
+                        "==任务剧情==\n*派蒙：恢复正文。")
+                result = parse(text)
+                self.assertEqual({n["text"] for n in result["nodes"]},
+                                 {"独立前文。", "恢复容器。", "恢复正文。"})
+                self.assertTrue(any(i["reason"] == "non_plot_section" for i in result["issues"]))
+                rows, _ = make_examples(result["nodes"], result["scenes"])
+                self.assertEqual(sum(len(row["supervised_spans"]) for row in rows), 3)
+                self.assert_replay(text, result)
+
+    def test_non_plot_child_does_not_block_public_sibling(self):
+        for public in ("*派蒙：主线后。", "{{剧情|内容1=派蒙：主线后。}}"):
+            with self.subTest(public=public):
+                text = ("==任务剧情==\n*派蒙：主线前。\n===奖励===\n"
+                        "{{剧情|内容1=派蒙：隐藏。}}\n===返回广场===\n" + public)
+                result = parse(text)
+                self.assertEqual({n["text"] for n in result["nodes"]}, {"主线前。", "主线后。"})
+                self.assert_replay(text, result)
+
+    def test_unsupported_heading_inside_plot_does_not_release_detached_training(self):
+        from roleplay.preview import make_examples
+        for detached in ("{{剧情|内容1=*派蒙：隐藏。}}", "{{折叠|标题=额外对话|内容=*派蒙：隐藏。}}"):
+            with self.subTest(detached=detached):
+                text = ("{{剧情|内容1=\n==奖励==\n" + detached
+                        + "\n|内容2=*派蒙：独立。}}")
+                result = parse(text)
+                rows, _ = make_examples(result["nodes"], result["scenes"])
+                self.assertEqual([row["text"][span["start"]:span["end"]]
+                                  for row in rows for span in row["supervised_spans"]], ["独立。"])
+                self.assertTrue(any(i["reason"] == "nested_heading_requires_review" for i in result["issues"]))
+                self.assert_replay(text, result)
+
+    def test_nowiki_discovery_ignores_fake_headings_and_incomplete_templates(self):
+        for opening, closing in (("<nowiki>", "</nowiki>"), ("<NOWIKI>", "</NOWIKI >"),
+                                 ('<nowiki class="example">', "</nowiki>")):
+            with self.subTest(opening=opening):
+                text = (opening + "\n==奖励==\n{{剧情|内容1=派蒙：隐藏。}}\n{{没有闭合\n" + closing
+                        + "\n{{剧情|内容1=派蒙：正常。}}")
+                result = parse(text)
+                self.assertEqual([n["text"] for n in result["nodes"]], ["正常。"])
+                self.assert_replay(text, result)
+
+    def test_nowiki_and_comment_markers_respect_the_outer_region(self):
+        for prefix in ("<nowiki><!--</nowiki>", "<!--<nowiki>-->",
+                       "<nowiki/>", "<NOWIKI />"):
+            with self.subTest(prefix=prefix):
+                text = prefix + "{{剧情|内容1=派蒙：正常。}}"
+                result = parse(text)
+                self.assertEqual([n["text"] for n in result["nodes"]], ["正常。"])
+                self.assertFalse(any(i["reason"].startswith("incomplete_") for i in result["issues"]))
+                self.assert_replay(text, result)
+
+    def test_nowiki_literal_delimiters_do_not_break_outer_plot_parameters(self):
+        from roleplay.preview import make_examples
+        for literal in ("}}|内容2=*派蒙：隐藏。{{", "{{没闭合|内容2=派蒙：隐藏。", "|-|荧=*派蒙：隐藏。"):
+            with self.subTest(literal=literal):
+                text = ("{{剧情|内容1=*派蒙：前。\n<nowiki>" + literal
+                        + "</nowiki>\n*派蒙：后。|内容2=*派蒙：独立。}}")
+                result = parse(text)
+                rows, _ = make_examples(result["nodes"], result["scenes"])
+                bodies = [row["text"][span["start"]:span["end"]]
+                          for row in rows for span in row["supervised_spans"]]
+                self.assertEqual(bodies, ["前。", "独立。"])
+                self.assertFalse(any("隐藏" in n["text"] for n in result["nodes"]))
+                self.assert_replay(text, result)
+
+    def test_inline_nowiki_is_a_barrier_without_hidden_template_extraction(self):
+        from roleplay.preview import make_examples
+        for literal in ("{{剧情|内容1=派蒙：隐藏。}}", "\n{{人物对话|左|派蒙|隐藏。}}\n"):
+            with self.subTest(literal=literal):
+                text = "==任务剧情==\n*派蒙：前。\n*派蒙：开始<nowiki>" + literal + "</nowiki>结束。\n*派蒙：后。"
+                result = parse(text)
+                rows, _ = make_examples(result["nodes"], result["scenes"])
+                self.assertEqual([row["text"][span["start"]:span["end"]]
+                                  for row in rows for span in row["supervised_spans"]], ["前。"])
+                self.assertFalse(any(n["speaker"] == "派蒙" and "隐藏" in n["text"] for n in result["nodes"]))
+
+    def test_unclosed_nowiki_masks_to_end_and_reports_original_range(self):
+        for opening in ("<nowiki>", "<nowiki "):
+            with self.subTest(opening=opening):
+                text = ("{{剧情|内容1=派蒙：正常。}}\n" + opening
+                        + "\n{{剧情|内容1=派蒙：隐藏。}}\n==任务剧情==\n*派蒙：隐藏。")
+                result = parse(text)
+                self.assertEqual([n["text"] for n in result["nodes"]], ["正常。"])
+                issue = next(i for i in result["issues"] if i["reason"] == "incomplete_nowiki")
+                self.assertEqual(issue["source"]["span"], [text.index("<nowiki"), len(text)])
+
+    def test_nowiki_fake_tabber_close_and_variant_stay_literal(self):
+        from roleplay.preview import make_examples
+        text = ("==任务剧情==\n<tabber>空=*派蒙：甲。\n<nowiki></tabber>\n"
+                "|-|假=*派蒙：隐藏。\n{{剧情|内容1=派蒙：隐藏。}}</nowiki>\n"
+                "|-|荧=*派蒙：乙。</tabber>\n*派蒙：后。")
+        result = parse(text)
+        self.assertFalse(any("隐藏" in n["text"] for n in result["nodes"]))
+        for traveler in ("空", "荧"):
+            rows, _ = make_examples(result["nodes"], result["scenes"], traveler=traveler)
+            self.assertTrue(rows)
+            self.assertNotIn("隐藏。", "".join(row["text"] for row in rows))
+        self.assert_replay(text, result)
+
+    def test_literal_link_close_cannot_expose_fake_plot_parameters(self):
+        from roleplay.preview import make_examples
+        for opening, closing in (("<!--", "-->"), ("<nowiki>", "</nowiki>")):
+            with self.subTest(opening=opening):
+                text = ("{{剧情|内容1=[[x" + opening
+                        + "]]|内容2={{人物对话|左|派蒙|隐藏。}}" + closing + "]]}}")
+                template = parse_template(text)
+                self.assertEqual([p.key for p in template.params], ["内容1"])
+                result = parse(text)
+                rows, _ = make_examples(result["nodes"], result["scenes"])
+                self.assertNotIn("隐藏。", "".join(row["text"] for row in rows))
+
 
 if __name__ == "__main__":
     unittest.main()

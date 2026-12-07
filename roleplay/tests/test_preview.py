@@ -206,6 +206,134 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(rows, [])
 
 
+class SupervisionValidationTests(unittest.TestCase):
+    def make_row(self, nodes, *, mode="scene"):
+        rows, _ = make_examples(nodes, [scene([n["node_id"] for n in nodes])], mode=mode)
+        return rows[-1], {n["node_id"]: n for n in nodes}
+
+    def test_identical_traveler_text_cannot_receive_paimon_supervision(self):
+        row, nodes = self.make_row([node("t", "好吧。", "旅行者"), node("p", "好吧。", "派蒙")])
+        start, end = row["segments"][1]["text_span"]
+        row["supervised_spans"][0].update(start=start, end=end)
+        with self.assertRaises(ValueError):
+            validate_example(row, nodes)
+
+    def test_identical_historical_paimon_text_is_not_current_target(self):
+        row, nodes = self.make_row([node("old", "好吧。", "派蒙"),
+                                    node("t", "走吧。", "旅行者"),
+                                    node("current", "好吧。", "派蒙")], mode="single-turn")
+        start, end = row["segments"][1]["text_span"]
+        row["supervised_spans"][0].update(start=start, end=end)
+        with self.assertRaises(ValueError):
+            validate_example(row, nodes)
+
+    def test_merged_identical_nodes_must_keep_their_own_positions(self):
+        row, nodes = self.make_row([node("first", "好吧。", "派蒙"), node("second", "好吧。", "派蒙")])
+        first, second = row["supervised_spans"]
+        first["node_id"], second["node_id"] = second["node_id"], first["node_id"]
+        with self.assertRaises(ValueError):
+            validate_example(row, nodes)
+
+    def test_missing_extra_duplicate_and_reordered_spans_are_rejected(self):
+        original, nodes = self.make_row([node("first", "第一句。", "派蒙"), node("second", "第二句。", "派蒙")])
+        changes = {
+            "missing_one": lambda spans: spans[:1],
+            "missing_all": lambda spans: [],
+            "duplicate": lambda spans: spans + [copy.deepcopy(spans[-1])],
+            "reordered": lambda spans: list(reversed(spans)),
+        }
+        for label, change in changes.items():
+            with self.subTest(label=label):
+                wrong = copy.deepcopy(original)
+                wrong["supervised_spans"] = change(wrong["supervised_spans"])
+                with self.assertRaises(ValueError):
+                    validate_example(wrong, nodes)
+
+    def test_history_cannot_be_added_as_an_extra_target(self):
+        row, nodes = self.make_row([node("old", "之前。", "派蒙"), node("t", "然后呢？", "旅行者"),
+                                    node("current", "现在。", "派蒙")], mode="single-turn")
+        start, end = row["segments"][1]["text_span"]
+        row["supervised_spans"].insert(0, {"node_id": "old", "start": start, "end": end})
+        with self.assertRaises(ValueError):
+            validate_example(row, nodes)
+
+    def test_expected_targets_detect_removed_spans_and_supervise_flags(self):
+        row, nodes = self.make_row([node("p", "目标。", "派蒙")])
+        row["supervised_spans"] = []
+        row["segments"][1]["supervise"] = False
+        with self.assertRaises(ValueError):
+            validate_example(row, nodes, expected_target_node_ids={"p"})
+
+    def test_segment_metadata_ranges_and_body_must_match_source(self):
+        original, nodes = self.make_row([node("t", "相同。", "旅行者"), node("p", "相同。", "派蒙")])
+        for field, value in (("speaker", "旅行者"), ("kind", "environment"),
+                             ("node_ids", ["t"]), ("text_span", original["segments"][1]["text_span"]),
+                             ("supervise", False)):
+            with self.subTest(field=field):
+                wrong = copy.deepcopy(original)
+                wrong["segments"][2][field] = value
+                with self.assertRaises(ValueError):
+                    validate_example(wrong, nodes)
+        wrong = copy.deepcopy(original)
+        wrong["text"] = wrong["text"].replace("旅行者：", "路人：")
+        with self.assertRaises(ValueError):
+            validate_example(wrong, nodes)
+        for label in ("float_offsets", "non_boolean_system_supervise"):
+            with self.subTest(label=label):
+                wrong = copy.deepcopy(original)
+                if label == "float_offsets":
+                    wrong["segments"][2]["text_span"] = [float(offset)
+                                                          for offset in wrong["segments"][2]["text_span"]]
+                else:
+                    wrong["segments"][0]["supervise"] = 0
+                with self.assertRaises(ValueError):
+                    validate_example(wrong, nodes)
+
+    def test_missing_target_group_or_entire_window_fails_run_coverage(self):
+        from roleplay.preview import _scene_windows
+        nodes = [node("first", "第一句。", "派蒙"), node("t", "然后呢？", "旅行者"),
+                 node("second", "第二句。", "派蒙")]
+        def drop_group(*args):
+            windows, omitted = _scene_windows(*args)
+            start, end, targets = windows[0]
+            return [(start, end, targets - {max(targets)})], omitted
+        for label, replacement in (("target_group", drop_group), ("entire_window", lambda *args: ([], []))):
+            with self.subTest(label=label), patch("roleplay.preview._scene_windows", side_effect=replacement):
+                with self.assertRaises(ValueError):
+                    make_examples(nodes, [scene(["first", "t", "second"])])
+
+    def test_false_oversized_exemption_cannot_hide_missing_target(self):
+        with patch("roleplay.preview._scene_windows", return_value=([], [
+                {"reason": "target_exceeds_character_budget", "node_ids": ["p"]}])):
+            with self.assertRaises(ValueError):
+                make_examples([node("p", "很短。", "派蒙")], [scene(["p"])], max_chars=200)
+
+    def test_renderer_cannot_drop_a_target_with_its_segment(self):
+        from roleplay.preview import _render
+        def drop_first_target(groups, targets):
+            if targets:
+                return _render(groups[1:], {index - 1 for index in targets if index > 0})
+            return _render(groups, targets)
+        nodes = [node("first", "第一句。", "派蒙"), node("t", "然后呢？", "旅行者"),
+                 node("second", "第二句。", "派蒙")]
+        with patch("roleplay.preview._render", side_effect=drop_first_target):
+            with self.assertRaises(ValueError):
+                make_examples(nodes, [scene(["first", "t", "second"])])
+
+    def test_real_oversized_target_is_excluded_without_losing_other_targets(self):
+        nodes = [node("first", "第一句。", "派蒙"), node("t1", "等一下。", "旅行者"),
+                 node("long", "一" * 500, "派蒙"), node("t2", "继续。", "旅行者"),
+                 node("last", "最后一句。", "派蒙")]
+        for mode in ("scene", "single-turn"):
+            with self.subTest(mode=mode):
+                rows, summary = make_examples(nodes, [scene([n["node_id"] for n in nodes])],
+                                               mode=mode, max_chars=100)
+                self.assertEqual([span["node_id"] for row in rows for span in row["supervised_spans"]],
+                                 ["first", "last"])
+                self.assertEqual(summary["supervised_node_count"], 2)
+                self.assertEqual(summary["omission_counts"], {"target_exceeds_character_budget": 1})
+
+
 class PreviewArtifactTests(unittest.TestCase):
     def setUp(self):
         from roleplay.dataset import build_dataset
@@ -247,6 +375,37 @@ class PreviewArtifactTests(unittest.TestCase):
                 preview_dataset(self.dataset, output_dir=target)
         manifest = json.loads((target / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["status"], "failed")
+
+    def test_restricted_regions_and_unknown_titles_stay_out_of_both_preview_modes(self):
+        from roleplay.dataset import build_dataset
+        from roleplay.preview import preview_dataset
+        from roleplay.schema import read_jsonl, write_json
+        from roleplay.verify import verify_dataset
+        text = ("<!--\n{{剧情|内容1=*派蒙：注释台词。}}\n-->\n"
+                "<nowiki>{{剧情|内容1=*派蒙：字面模板。}}</nowiki>\n"
+                "{{剧情|段落名称1={{未知|条件}}|内容1=*派蒙：段落未决。}}\n"
+                "{{剧情|内容1={{折叠|标题={{未知|条件}}|内容=*派蒙：折叠未决。}}}}\n"
+                "==奖励==\n===任务剧情===\n{{剧情|内容1=*派蒙：非剧情台词。}}\n"
+                "==正常章节==\n"
+                "{{剧情|内容1=*旅行者：好吧。\n*派蒙：好吧。\n:风停了。\n*派蒙：出发。}}")
+        write_json(self.raw / "pages/synthetic.json", {"query": {"pages": {"1": {
+            "pageid": 1, "title": "合成任务", "ns": 0,
+            "revisions": [{"slots": {"main": {"*": text}}}]}}}})
+        dataset = Path(build_dataset(self.raw, self.base / "boundary-dataset")["output_dir"])
+        verify_dataset(dataset)
+        for hidden in ("注释台词。", "字面模板。", "非剧情台词。"):
+            self.assertNotIn(hidden, [n["text"] for n in read_jsonl(dataset / "nodes.jsonl")])
+        for mode in ("scene", "single-turn"):
+            with self.subTest(mode=mode):
+                result = preview_dataset(dataset, mode=mode, output_dir=self.base / ("boundary-" + mode))
+                examples = read_jsonl(Path(result["output_dir"]) / "examples.jsonl")
+                self.assertEqual([row["text"][span["start"]:span["end"]]
+                                  for row in examples for span in row["supervised_spans"]], ["好吧。", "出发。"])
+                self.assertEqual(result["supervised_node_count"], 2)
+                self.assertEqual(len(examples), 1 if mode == "scene" else 2)
+                for row in examples:
+                    for hidden in ("注释台词。", "字面模板。", "非剧情台词。", "段落未决。", "折叠未决。"):
+                        self.assertNotIn(hidden, row["text"])
 
     def test_rejects_corrupt_dataset_before_allocating_preview(self):
         from roleplay.preview import preview_dataset
