@@ -6,7 +6,7 @@ description: "记录项目当前阶段、模块入口及后续工作边界。"
 
 ## 摘要
 
-更新：2026-12-04。项目目标是以主角／派蒙身份参与剧情讨论的agent。当前integration/rag-research-closeout整合RAG研究、Benchmark及关联探针，默认语料、检索与题库沿用既有基线。生产core、角色对话、界面、玩家进度与防剧透尚未实现；dev、main、PR和Release由用户手动操作。
+更新：2026-12-07。当前feat/paimon-dialogue-dataset从dev/v0.3开展派蒙台词构建与训练预览；RAG研究和Benchmark沿用既有成果，默认语料、检索与题库保持原基线。生产core、角色对话、界面、玩家进度与防剧透尚未实现；dev、main、PR和Release由用户手动操作。
 
 ## 目录
 
@@ -15,6 +15,7 @@ description: "记录项目当前阶段、模块入口及后续工作边界。"
 
 ## 当前入口
 
+- [角色台词构建](roleplay/README.md)、[模块context](roleplay/context.md)：可重复提取脚本、分支结构、出处与监督范围预览。
 - [Benchmarks分类索引](Benchmarks/README.md)、[模块context](Benchmarks/context.md)：按任务分类的Core与剧情评测、共享support及根uv环境。
 - [研究集成](Benchmarks/reviews/rag-integration/README.md)：成果分类、固定来源、负面结论和复现入口。
 - [RAG说明](rag/README.md)、[模块context](rag/context.md)：操作、当前问题和最近验证。

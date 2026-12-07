@@ -28,6 +28,7 @@ Agent Note 保存实现和普通文档不能充分解释的重要决策原因、
 
 ## 当前记录
 
+- [派蒙原文结构与训练读取](implemented/2026-12-07-paimon-dialogue-dataset.md)：正文节点、分支与监督预览分离，保留来源及未支持结构。
 - [研究成果集成](implemented/2026-12-04-rag-research-integration.md)：保留实验、隔离默认行为及手动发布。
 - [结构化验证](implemented/2026-11-09-structured-rag-validation.md)：受控实验与执行封存。
 - [Core原评审发布](implemented/2026-10-28-core-probe-review-publication.md)：原快照范围及限制。
