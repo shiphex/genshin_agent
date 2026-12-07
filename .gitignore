@@ -7,6 +7,9 @@ __pycache__/
 # Probe endpoint and machine overrides are private, like RAG overrides.
 /probes/**/*.local.json
 
+# Rebuildable character dialogue and training previews remain local.
+/roleplay/outputs/
+
 # RAG is opt-in; data and generated outputs never enter Git.
 /rag/*
 !/rag/README.md
